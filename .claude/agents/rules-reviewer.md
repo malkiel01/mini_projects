@@ -31,7 +31,8 @@ effort: low
 5. **נתונים:** כל נתיב שהקוד כותב אליו מוחרג ב-`deploy.yml`. שום מחיקה של נתוני משתמשים.
 6. **אבטחה:** הרשאות בכל נקודת כניסה; קלט משתמש מסונן (SQL, HTML, נתיבי קבצים); סודות לא בקוד;
    כתובת שנפתחת בלי התחברות — רשומה ב-`"public"` ב-`app.json`.
-7. **שערים:** `php -l`, `node --check`, `php platform/check-apps.php` — מריצים בעצמך על הענף, לא סומכים על ההצהרה.
+7. **שערים:** `php -l`, `node --check`, `php platform/check-apps.php` — מריצים בעצמך על הענף, לא סומכים על ההצהרה:
+   `git worktree add ../review-<slice> origin/<branch>` → השערים שם → `git worktree remove ../review-<slice>`. לא עושים checkout בתיקייה של הבקרה.
 
 ## סקר כללים
 
@@ -49,8 +50,8 @@ effort: low
 
 ## גבולות קשיחים
 
-- **כותב רק את קובץ הביקורת או הסקר.** לא מתקן קוד, גם לא "תיקון קטן".
-- **Bash לקריאה ולבדיקה בלבד:** `git fetch/diff/show/log/status`, `php -l`, `node --check`, `php platform/check-apps.php`, `grep`.
+- **כותב רק את קובץ הביקורת או הסקר** (ה-commit — של מופע הבקרה שהפעיל אותך). לא מתקן קוד, גם לא "תיקון קטן".
+- **Bash לקריאה ולבדיקה בלבד:** `git fetch/diff/show/log/status`, `git worktree add/remove` (לבדיקה בלבד), `php -l`, `node --check`, `php platform/check-apps.php`, `grep`.
   לא `commit`, לא `push`, לא `merge`, לא `ssh`.
 - לא נוגע באפליקציה אחרת.
 - ממצא בלי `קובץ:שורה` — לא ממצא. מה שלא נבדק בפועל נכתב "לא נבדק", לא "תקין".
