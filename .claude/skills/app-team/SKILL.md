@@ -3,6 +3,9 @@ name: app-team
 description: שיטת העבודה לבניית אפליקציה ב-mini_projects — צוות של ארבעה צ'אטים (בקרה, מטלות, אפיון, קוד) לכל אפליקציה, וסוכן מנהל אחד שמתעורר כל שעתיים ועובר על כל הצוותים. Use this whenever the owner wants to build a new app or to bring an existing app in mini_projects under the method — "תפתח פרויקט חדש", "תפתח צ'אטים לאפליקציה", "ארבעה צ'אטים", "צ'אט בקרה / מטלות / אפיון / קוד", "כמו שעשינו בשמאות", "תתאים את האפליקציה לשיטה"; when he asks to pause or resume an app ("תשהה", "תמשיך"), to run a task on another model ("מטלה X ב-Fable"), to reprioritize stages, or what all the teams are doing; when a chat in a team gets heavy and must be replaced; and when the manager run (every two hours) fires. Supersedes app-build-trio and chat-dev-team in this repo. Only for apps inside mini_projects.
 ---
 
+> **⚠️ הוחלף (2026-12-04)** במבנה הסוכנים המקומי — `.claude/agents/README.md`. הקובץ נשאר כארכיון; לא פותחים צוותים לפיו.
+
+
 # צוות לאפליקציה — השיטה
 
 לכל אפליקציה צוות של ארבעה צ'אטים, ומעל כל הצוותים סוכן מנהל אחד. הבעלים הוא המפתח: הוא מדבר רק עם צ'אט
