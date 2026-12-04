@@ -1,38 +1,72 @@
 {
   "permissions": {
+    "defaultMode": "auto",
     "allow": [
-      "mcp__claude-code-remote__get_session",
-      "mcp__claude-code-remote__list_sessions",
-      "mcp__claude-code-remote__get_trigger",
-      "mcp__claude-code-remote__list_triggers",
-      "mcp__claude-code-remote__create_trigger",
-      "mcp__claude-code-remote__send_later",
-      "mcp__claude-code-remote__create_session",
-      "mcp__claude-code-remote__send_message",
-      "mcp__claude-code-remote__list_events",
-      "mcp__claude-code-remote__archive_session",
-      "mcp__claude-code-remote__update_trigger",
-      "mcp__claude-code-remote__delete_trigger",
-      "mcp__claude-code-remote__set_session_tags",
-      "mcp__claude-code-remote__set_session_title",
-      "mcp__github__create_pull_request",
-      "mcp__github__update_pull_request",
-      "mcp__github__merge_pull_request",
-      "mcp__github__pull_request_read",
-      "mcp__github__list_pull_requests",
-      "mcp__github__actions_list",
-      "mcp__github__actions_get",
-      "mcp__github__get_job_logs",
-      "Bash(git:*)",
-      "Bash(php:*)",
-      "Bash(node:*)",
-      "Bash(python3:*)",
-      "mcp__Claude_Code_Remote__get_session",
-      "mcp__Claude_Code_Remote__list_sessions",
-      "mcp__Claude_Code_Remote__get_trigger",
-      "mcp__Claude_Code_Remote__list_triggers",
-      "mcp__Claude_Code_Remote__create_trigger",
-      "mcp__Claude_Code_Remote__send_later"
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git fetch:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git checkout:*)",
+      "Bash(git switch:*)",
+      "Bash(git branch:*)",
+      "Bash(git merge:*)",
+      "Bash(git pull:*)",
+      "Bash(git push:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git rev-list:*)",
+      "Bash(git ls-tree:*)",
+      "Bash(git worktree list:*)",
+      "Bash(php -l:*)",
+      "Bash(php platform/check-apps.php:*)",
+      "Bash(php devloop/tools/sync.php:*)",
+      "Bash(node --check:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr list:*)",
+      "Bash(gh pr diff:*)",
+      "Bash(gh pr checks:*)",
+      "Bash(gh pr ready:*)",
+      "Bash(gh run list:*)",
+      "Bash(gh run view:*)",
+      "Bash(npm:*)",
+      "Bash(npx:*)",
+      "Bash(pip3:*)",
+      "Bash(composer:*)"
+    ],
+    "deny": [
+      "Read(~/.ssh/id_*)",
+      "Read(~/.ssh/*_key)",
+      "Read(~/.ssh/*.pem)",
+      "Read(//Users/malkiel/.ssh/mbe_deploy_key)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*deploy_key*)",
+      "Bash(gh auth token:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Grep|Glob|Bash",
+        "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-secrets.sh" }]
+      },
+      {
+        "matcher": "Bash|mcp__github__.*|mcp__ccd_pr__set_auto_merge",
+        "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-deploy-only.sh" }]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+        "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-config.sh" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|mcp__github__merge_pull_request",
+        "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/audit-log.sh" }]
+      }
     ]
   }
 }
