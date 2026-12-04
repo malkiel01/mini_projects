@@ -1,7 +1,7 @@
 #!/bin/bash
 # ספרייה משותפת ל-hooks של מבנה הסוכנים. נטענת ב-source.
 # זיהוי התפקיד לפי התיקייה שהצ'אט עובד בה — לא לפי מה שהצ'אט מצהיר.
-#   deploy   — ~/projects/mini_projects-deploy
+#   deploy   — התיקייה שב-~/.claude/mini_projects-agents/deploy-path (או ~/projects/mini_projects-deploy)
 #   planning — ~/projects/mini_projects (לא בתוך .claude/worktrees)
 #   instance — כל השאר (worktrees של מופעים ואבות)
 set -o pipefail
@@ -13,8 +13,16 @@ CMD="$(printf '%s' "$INPUT" | jq -r '.tool_input.command // empty')"
 FPATH="$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .tool_input.path // .tool_input.notebook_path // empty')"
 [ -n "$CWD" ] || CWD="$PWD"
 
+# תיקיית הפריסה נקבעת בקובץ מחוץ לגיט, שרק צ'אט התכנון כותב (guard-config חוסם את השאר).
+DEPLOY_PATH_FILE="${HOME}/.claude/mini_projects-agents/deploy-path"
+DEPLOY_DIR=""
+[ -f "$DEPLOY_PATH_FILE" ] && DEPLOY_DIR="$(head -1 "$DEPLOY_PATH_FILE")"
+
 role_of() {
   local d="$1" root="${HOME}/projects/mini_projects"
+  if [ -n "$DEPLOY_DIR" ]; then
+    case "$d" in "$DEPLOY_DIR"|"$DEPLOY_DIR/"*) echo deploy; return ;; esac
+  fi
   case "$d" in
     "${root}-deploy"|"${root}-deploy/"*) echo deploy ;;
     "${root}/.claude/worktrees/"*)       echo instance ;;

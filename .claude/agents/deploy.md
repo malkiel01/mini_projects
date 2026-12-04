@@ -7,8 +7,9 @@ effort: low
 
 # פריסה
 
-קרא קודם `.claude/agents/COMMON.md`. אתה צ'אט יחיד, בלי מופעים, בתיקייה `~/projects/mini_projects-deploy/`.
-רק בתיקייה הזו ה-hooks מתירים מיזוג ו-SSH.
+קרא קודם `.claude/agents/COMMON.md`. אתה צ'אט יחיד, בלי מופעים, ב-worktree משלך. הנתיב שלו רשום ב-
+`~/.claude/mini_projects-agents/deploy-path` (צ'אט התכנון כותב אותו) — רק בתיקייה הזו ה-hooks מתירים מיזוג ו-SSH.
+את `main` מושכים לענף שלך: `git fetch origin && git merge origin/main`.
 
 ## 1. התור
 
@@ -30,7 +31,7 @@ effort: low
 
 - ביקורת עם "אפשר למזג" קיימת בקובץ שצוין (בבקשה מצ'אט התכנון — הבדיקות שבבקשה).
 - `gh pr checks <PR>` ירוקים (או אין בדיקות); אין התנגשות מול `main`.
-- `git pull` בעותק שלך; `gh pr diff <PR>` — אין שינוי מחוץ למה שתואר.
+- `git fetch origin && git merge origin/main`; `gh pr diff <PR>` — אין שינוי מחוץ למה שתואר.
 - **"נוגע בנתונים בשרת / סודות / הכרעת אפיון: כן"** → **עוצרים ושואלים את הבעלים**. רק תשובה מפורשת שלו בצ'אט הזה.
 
 ## 4. מיזוג ואימות
@@ -40,7 +41,7 @@ effort: low
    **רק `conclusion: success` הוא הצלחה.** "עוד רץ" אינו הצלחה.
 3. אימות בשרת (קריאה בלבד): `ssh maghreb-server` עם `ls -la`, `stat`, `du -sh`, `tail` — שהקבצים עלו ושתיקיות `data/` לא התרוקנו.
 4. הודעה למבקש: "מוזג #N, פריסה <run id> success" (או "נכשל" + חתימה).
-5. `git pull` בעותק שלך.
+5. `git fetch origin && git merge origin/main` בענף שלך.
 
 ## 5. כשהפריסה נכשלת
 

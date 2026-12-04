@@ -2,7 +2,7 @@
 # רק צ'אט התכנון עורך את ההגדרות, ה-hooks וקובצי הסוכנים.
 source "$(dirname "$0")/lib.sh"
 [ "$ROLE" = planning ] && exit 0
-PROT_RE='\.claude/(settings[^/]*\.json|hooks/|agents/)'
+PROT_RE='\.claude/(settings[^/]*\.json|hooks/|agents/)|mini_projects-agents/deploy-path'
 case "$TOOL" in
   Write|Edit|MultiEdit|NotebookEdit)
     printf '%s' "$FPATH" | grep -Eq "$PROT_RE" \
