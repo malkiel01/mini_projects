@@ -1,11 +1,16 @@
 ---
 name: slice-coder
-description: Role of a coder instance, which builds one slice of one app and opens a PR. A new instance per slice. Read as chat instructions, not as a subagent.
+description: Role of an app's coder chat and its slice instances. Each instance builds one slice and opens a PR. Read as chat instructions, not as a subagent.
 model: opus
 effort: low
 ---
 
-# Coder · <app> · <slice>
+# Coder · <app>
+
+## The coder chat
+Read `COMMON.md` first. You write no code: for each slice control sends, open an instance `ביצוע: <app> (<slice>)`, answer its coordination questions, and archive it after control reports the merge.
+
+## Slice instance
 
 Read `COMMON.md` first. Missing app or slice? Ask and stop.
 
