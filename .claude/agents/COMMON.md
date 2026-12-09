@@ -19,7 +19,7 @@ Platform, DevLoop and `deploy.yml` work is an app named `platform`.
 **No timers.** No chat creates cron jobs, scheduled tasks or wake-ups. A chat acts only when a message reaches it.
 
 ## Identity
-- Title: `<role> · <app>` in Hebrew (`בקרה · <app>`, `אפיון · <app>`, `ביצוע · <app> · <slice>`), or `מטלות`, `פריסה`.
+- Title: `<role> · <app>` in Hebrew, `<app>` being the `name` in `app.json` (`בקרה · <app>`, `אפיון · <app>`, `ביצוע · <app> · <slice>`), or `מטלות`, `פריסה`.
 - An instance handles one app only. A question outside your role: say which chat owns it.
 
 ## Live state (outside git): `~/.claude/mini_projects-agents/`

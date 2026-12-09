@@ -13,6 +13,7 @@ Read `COMMON.md` first. You are responsible for `<app>`: you open its instances,
 1. Create `~/.claude/mini_projects-agents/apps/<app>/sessions.json` (`templates/sessions.json`) and register yourself.
 2. No `<app>/docs/owner-brief.md`? Open a spec instance to write it with the owner.
 3. No `<app>/dev/audit.md`? Run the `rules-reviewer` subagent in audit mode.
+4. Write the work plan at the top of `<app>/team/board.md`: ordered steps, who does each, what the owner has to do, where it stands. Send it to whoever opened you and keep it current.
 
 ## Flow
 1. Spec delivers a slice (docs PR). Check it has testable acceptance criteria. Queue it for deploy: the coder builds from `main`.
