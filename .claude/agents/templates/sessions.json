@@ -2,10 +2,11 @@
   "app": "<app>",
   "updated": "<YYYY-MM-DD HH:MM>",
   "sessions": {
-    "control": { "id": "local_…", "title": "בקרה · <app>", "opened": "<date>" },
-    "spec":    { "id": "local_…", "title": "אפיון · <app>", "opened": "<date>" },
-    "tasks":   { "id": "local_…", "title": "מטלות · <app>", "opened": "<date>" },
-    "code":    [ { "slice": "<slice>", "id": "local_…", "title": "ביצוע · <app> · <slice>", "opened": "<date>" } ]
+    "manager": { "id": "local_…", "opened": "<date>" },
+    "control": { "id": "local_…", "opened": "<date>" },
+    "spec":    { "id": "local_…", "opened": "<date>" },
+    "tasks":   { "id": "local_…", "opened": "<date>" },
+    "code":    [ { "slice": "<slice>", "id": "local_…", "opened": "<date>" } ]
   },
   "retired": []
 }
