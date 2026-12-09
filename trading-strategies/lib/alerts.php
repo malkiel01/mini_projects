@@ -75,7 +75,7 @@ function ts_alert_out(array $r): array
 
 function ts_alerts_list(int $uid): array
 {
-    ts_alerts_expire(time());
+    ts_alerts_expire(ts_now());
     ts_alerts_pause_removed($uid);
     $st = ts_db()->prepare("SELECT * FROM alerts WHERE user_id = ? ORDER BY status = 'expired', id DESC");
     $st->execute([$uid]);
@@ -115,14 +115,14 @@ function ts_alert_save(int $uid, array $in): array
     $days = ts_int_in($in['days'] ?? TS_ALERT_DAYS_DEFAULT, 1, 90, 'תוקף בימים');
 
     $db = ts_db();
-    ts_alerts_expire(time());
+    ts_alerts_expire(ts_now());
     $st = $db->prepare("SELECT COUNT(*) FROM alerts WHERE user_id = ? AND status != 'expired'");
     $st->execute([$uid]);
     if ((int)$st->fetchColumn() >= TS_ALERTS_PER_USER) throw new TsInvalid('עד ' . TS_ALERTS_PER_USER . ' התראות למשתמש. מחקו התראה כדי להוסיף.');
     if ((int)$db->query("SELECT COUNT(*) FROM alerts WHERE status != 'expired'")->fetchColumn() >= TS_ALERTS_SYSTEM) {
         throw new TsInvalid('המערכת הגיעה לתקרה של ' . TS_ALERTS_SYSTEM . ' התראות. נסו שוב מאוחר יותר.');
     }
-    $now = time();
+    $now = ts_now();
     $db->prepare('INSERT INTO alerts (user_id, asset, tf, side, kind, method_id, methods, level, status, expires_at, created_at)
                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'active\', ?, ?)')
         ->execute([$uid, $asset, $tf, $side, $kind, $methodId, json_encode($methods), $level, $now + $days * 86400, $now]);
