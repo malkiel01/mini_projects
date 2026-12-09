@@ -8,6 +8,8 @@
   <title>מגדלור · מנהל מערכת</title>
   <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/migdalor.css">
+  <!-- DevLoop — עותק מסונכרן (php devloop/tools/sync.php). רק בקונסולה הזו. -->
+  <link rel="stylesheet" href="../assets/css/devloop.css">
   <script defer src="../assets/vendor/qrcode.js"></script>
 </head>
 <body>
@@ -46,6 +48,7 @@
     <nav class="tabs" aria-label="לשוניות">
       <a href="#/accounts" data-tab="accounts">👨‍👩‍👧 חשבונות</a>
       <a href="#/system" data-tab="system">🛰️ מערכת</a>
+      <a href="#/tasks" data-tab="tasks">🧩 מטלות</a>
     </nav>
     <main id="main" tabindex="-1">
       <section id="v-accounts" hidden>
@@ -90,6 +93,8 @@
         <h2 class="sec-title">🔑 מפתח החתימה</h2>
         <div class="card" id="sys-signkey"></div>
       </section>
+
+      <section id="v-tasks" hidden></section>
     </main>
   </div>
 
@@ -169,6 +174,7 @@
   </dialog>
 
   <div class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="../assets/js/devloop.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>
