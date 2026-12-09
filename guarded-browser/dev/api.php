@@ -16,6 +16,7 @@ require_once __DIR__ . '/../lib/json.php';
 require_once __DIR__ . '/../lib/search.php';
 require_once __DIR__ . '/../lib/appversion.php';
 require_once __DIR__ . '/../lib/signing.php';
+require_once __DIR__ . '/../lib/devtasks.php';
 
 jsonHeaders();
 
@@ -55,6 +56,16 @@ try {
     $action = (string) ($_GET['action'] ?? '');
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET' && $action === 'me') out(meState());
+
+    /* ── DevLoop (lib/devtasks.php): מטלות למפתח, ופעולות האסימון ל-Claude ── */
+    if (devtasksIsAction($action)) {
+        $raw = in_array($action, DEV_RAW_BODY, true);
+        try {
+            out(devtasksRoute($action, $_SERVER['REQUEST_METHOD'], $raw ? [] : body(), $_GET));
+        } catch (DevLoopError $e) {
+            fail($e->getMessage(), $e->status, $e->status === 401 ? 'unauthorized' : 'error');
+        }
+    }
     requirePostFrom();
 
     /* ── לפני כניסה ── */

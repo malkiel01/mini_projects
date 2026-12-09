@@ -118,6 +118,7 @@ async function boot() {
     $('#m-link').hidden = !me.platform;
     $('#who').textContent = `מנהל מערכת · ${me.me.name || me.me.username}`;
     $('#auth').hidden = true; $('#app').hidden = false;
+    devloopSetup();
     route();
 }
 
@@ -155,12 +156,45 @@ function showAuth(setup, link = false) {
 /* ── ניווט ─────────────────────────────────────────────────────── */
 
 function route() {
-    const tab = (location.hash.match(/^#\/(\w+)/) || [])[1] === 'system' ? 'system' : 'accounts';
+    const want = (location.hash.match(/^#\/(\w+)/) || [])[1];
+    const tab = ['system', 'tasks'].includes(want) ? want : 'accounts';
     document.querySelectorAll('.tabs a').forEach(a => a.dataset.tab === tab
         ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     $('#v-accounts').hidden = tab !== 'accounts';
     $('#v-system').hidden = tab !== 'system';
+    $('#v-tasks').hidden = tab !== 'tasks';
+    if (tab === 'tasks') return showTasks();
     tab === 'system' ? loadSystem() : loadAccounts();
+}
+
+/* ── מטלות (DevLoop, lib/devtasks.php) ─────────────────────────── */
+
+/** ‏DevLoop נטען מהעותק המסונכרן. בלעדיו (לפני sync) הקונסולה עובדת, רק בלי 🐞 ובלי מטלות. */
+function devloopSetup() {
+    if (typeof DevLoop === 'undefined') return;
+    DevLoop.setup({
+        appName: 'מגדלור', endpoint: API, tasksHref: '#/tasks', mountBefore: '#phone-btn',
+        isDev: () => !!state.me, toast: m => toast(m),
+        headers: () => ({ 'X-Migdalor': '1', 'X-CSRF': state.csrf }),
+        api: async (action, { body = null, params = {} } = {}) => {
+            const qs = new URLSearchParams({ action, ...params });
+            const res = await fetch(`${API}?${qs}`, body === null ? { credentials: 'same-origin' } : {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'X-Migdalor': '1', 'X-CSRF': state.csrf },
+                body: JSON.stringify(body),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || data.ok === false) throw new Error(data.error || `תקלה (${res.status})`);
+            return data;
+        },
+    });
+    DevLoop.mount();
+}
+
+function showTasks() {
+    const box = $('#v-tasks');
+    if (typeof DevLoop === 'undefined') { box.replaceChildren(el('p', { class: 'hint', text: 'מודול המטלות עוד לא הותקן.' })); return; }
+    DevLoop.show(box);
 }
 window.addEventListener('hashchange', () => { if (state.me) route(); });
 
