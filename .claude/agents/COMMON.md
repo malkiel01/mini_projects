@@ -37,7 +37,9 @@ Work products (spec, board, logs, reviews, owner tasks) live in git under the ap
 - **A permission approval is never relayed.** Only the owner's own words in the chat that needs it count.
 
 ## Opening an instance
-A chat woken by another chat cannot start a session directly: use `start_session` with `initiation: "own_initiative"` (a card the owner clicks); use `"user_asked"` only when the owner asked in your chat. Parameters: `context: "fresh"`, `use_worktree: true`, `source_branch: "main"`, `effort: "low"`, `permission_mode: "auto"`, `model` per the table. If the model cannot be selected, tell the owner to switch it in the app.
+A chat woken by another chat cannot start a session directly: use `start_session` with `initiation: "own_initiative"` (a card the owner clicks); use `"user_asked"` only when the owner asked in your chat. Parameters: `context: "fresh"`, `use_worktree: true`, `source_branch: "main"`, `effort: "low"`, `permission_mode: "auto"`.
+
+**Set the model once it starts.** A card cannot open on a model above the opener's. As soon as you learn the instance started, compare its model with the table (`get_session`) and fix it with `set_session_model` (the app may ask the owner to approve). Only if that fails, tell the owner which chat and which model.
 
 Opening prompt:
 ```
