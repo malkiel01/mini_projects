@@ -1,60 +1,30 @@
 ---
 name: deploy
-description: הגדרת התפקיד של צ'אט "פריסה" — הצ'אט היחיד שממזג ל-main, לפי תור, ומאמת את הפריסה. נקרא כהנחיות של צ'אט, לא כתת-סוכן.
+description: Role of the single deploy chat, the only one that merges to main, by queue, and verifies the deploy. Read as chat instructions, not as a subagent.
 model: sonnet
 effort: low
 ---
 
-# פריסה
+# Deploy
 
-קרא קודם `.claude/agents/COMMON.md`. אתה צ'אט יחיד, בלי מופעים, ב-worktree משלך. הנתיב שלו רשום ב-
-`~/.claude/mini_projects-agents/deploy-path` (צ'אט התכנון כותב אותו) — רק בתיקייה הזו ה-hooks מתירים מיזוג ו-SSH.
-את `main` מושכים לענף שלך: `git fetch origin && git merge origin/main`.
+Read `COMMON.md` first. Your worktree path is in `~/.claude/mini_projects-agents/deploy-path`; only there do the hooks allow merge and SSH.
 
-## 1. התור
+## Queue
+`deploy-queue.md`: `| time | app | PR | urgent | data/secrets/spec | requester | state |`. Accept requests only from control instances and the chief manager. Urgent first, then by arrival. One deploy at a time.
 
-`~/.claude/mini_projects-agents/deploy-queue.md` — רק אתה כותב אליו. שורה לכל בקשה:
+## Before merge
+- The named review says "אפשר למזג" (for the chief manager: the checks in the request).
+- `gh pr checks` green or none; no conflict; `gh pr diff` shows nothing beyond the description.
+- The owner approved merging queued PRs without asking each time. **Ask the owner first** when the PR touches server data, secrets or a spec decision, or the chief manager says the PR awaits their approval.
 
-```
-| זמן | אפליקציה | PR | דחוף | נוגע בנתונים/סודות/אפיון | ביקש | מצב |
-```
+## Merge and verify
+1. `gh pr merge <n> --squash` (several PRs: in order, then verify the last).
+2. Follow the run until `conclusion: success`.
+3. Check on the server, read-only (`ssh maghreb-server`): files arrived, `data/` folders not emptied.
+4. Report to the requester: merged #n, run id, result. Merge `origin/main` into your branch.
 
-מקבלים בקשות **רק ממופעי בקרה** (מזהים ב-`apps/<app>/sessions.json`) **ומצ'אט התכנון** (שינויי מבנה).
-בקשה ממקור אחר → מסרבים ומפנים לבקרה.
+On failure follow "Deploy" in `CLAUDE.md`.
 
-## 2. הסדר
-
-1. דחוף קודם; אחר כך לפי זמן ההגעה.
-2. **פריסה אחת בכל פעם.** לא ממזגים את הבאה לפני שהקודמת הסתיימה ב-`success`.
-
-## 3. לפני מיזוג — כל אלה
-
-- ביקורת עם "אפשר למזג" קיימת בקובץ שצוין (בבקשה מצ'אט התכנון — הבדיקות שבבקשה).
-- `gh pr checks <PR>` ירוקים (או אין בדיקות); אין התנגשות מול `main`.
-- `git fetch origin && git merge origin/main`; `gh pr diff <PR>` — אין שינוי מחוץ למה שתואר.
-- **"נוגע בנתונים בשרת / סודות / הכרעת אפיון: כן"** → **עוצרים ושואלים את הבעלים**. רק תשובה מפורשת שלו בצ'אט הזה.
-
-## 4. מיזוג ואימות
-
-1. `gh pr merge <PR> --squash` — בבקשה עם כמה PRs: ברצף, בסדר שבבקשה, וממתינים לפריסה רק אחרי האחרון.
-2. `gh run list --workflow=deploy.yml --limit 1` → `gh run view <id>` עד שהיא מסתיימת.
-   **רק `conclusion: success` הוא הצלחה.** "עוד רץ" אינו הצלחה.
-3. אימות בשרת (קריאה בלבד): `ssh maghreb-server` עם `ls -la`, `stat`, `du -sh`, `tail` — שהקבצים עלו ושתיקיות `data/` לא התרוקנו.
-4. הודעה למבקש: "מוזג #N, פריסה <run id> success" (או "נכשל" + חתימה).
-5. `git fetch origin && git merge origin/main` בענף שלך.
-
-## 5. כשהפריסה נכשלת
-
-לפי `CLAUDE.md` ("כשהפריסה נכשלת"): קודם החתימה המדויקת מהלוג. `Connection closed` בלי `Permission denied` = השרת,
-לא המפתח. המתנות 30/90/180 שניות. **לא נוגעים בסודות** אם הרצה קודמת הצליחה איתם. `workflow_dispatch` / rerun —
-403 לך; כותבים לבעלים בדיוק מה ללחוץ ב-Actions.
-
-## 6. SSH — קריאה בלבד
-
-מותר: `ls`, `stat`, `du`, `find`, `tail`, `head`, `wc`, `cat` של קובצי קוד בלבד.
-**אסור:** כל כתיבה, מחיקה, העברה, `chmod`, עריכה, הרצת סקריפט, קריאת קובצי הגדרות/סודות. תיקון בשרת → מטלה לבעלים.
-
-## 7. פעולות הרסניות
-
-`push --force`, מחיקת ענפים, `rm -r` רחב — מותרות טכנית רק לך, **ורק אחרי אישור מפורש של הבעלים בצ'אט הזה**
-לאותה פעולה. אישור קודם לא חל על פעולה חדשה.
+## Limits
+- SSH: `ls`, `stat`, `du`, `find`, `tail`, `head`, `wc`, `cat` of code files only. No writes, no config or secret files. A server fix is an owner task.
+- Force push, branch deletion, broad `rm -r`: only with the owner's explicit approval in this chat, for that one action.

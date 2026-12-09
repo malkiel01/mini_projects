@@ -1,220 +1,59 @@
-# הנחיות לקלוד בפרויקט הזה
+# Project rules — mini_projects
 
-## כלל יסוד: סיכום בסוף כל הודעה
+## Language
+- Rules, agent files, skills and messages between chats: **English**.
+- Talk to the owner in **Hebrew**. Commits, PRs, app documentation and UI: Hebrew. File, folder and code identifiers: English.
+- Every message **to the owner** ends with a short Hebrew summary as the last line: `> **סיכום:** …`. When a topic is expanded above, point to it by heading name.
 
-**כל הודעה שלי למשתמש מסתיימת בסיכום.** בלי יוצא מן הכלל — גם הודעה קצרה,
-גם תשובה לשאלה אחת, וגם עדכון סטטוס.
+## Deploy
+- `main` is the only deploying branch. The source of truth is `branches:` in `.github/workflows/deploy.yml`, not GitHub's default branch.
+- Never add a second deploying branch (both upload to the same folder and `index.html` goes to whoever deployed last). Report one if you find it.
+- Cycle: branch from updated `main` → commit → push → PR → merge by the deploy chat → `conclusion: success`. A run still in progress is not success.
+- `rsync` runs **without `--delete`** on purpose: the server holds runtime files that are not in the repo. A new tool that writes data on the server needs its own `--exclude` in `deploy.yml`, or the next deploy overwrites user data irreversibly.
+- When a deploy fails, find the exact signature in the log first:
+  - `Connection closed by <ip> port 22` + `code 255` without `Permission denied`: the server dropped the connection. Not the key, not the code. Waits between retries are 30, 90, 180 seconds.
+  - `Permission denied`: authentication; check `DEPLOY_SSH_KEY`.
+  - If an earlier run succeeded with the same secrets, do not touch the secrets.
+  - Full table: `.claude/skills/deploy-to-cpanel/references/troubleshooting.md`.
 
-הסיכום הוא ציטוט (`>`) בשורה האחרונה, והוא מסביר **בקצרה את כל מה שנכתב
-בהודעה** — לא רק את החלק האחרון.
+## What no chat can do
+Tell the owner exactly what to do and where:
+- `workflow_dispatch`, rerun, cancel a run (403) → owner, GitHub Actions UI.
+- Read or write secrets, change repo settings → owner, GitHub Settings.
+- Write to the server → only through GitHub Actions. SSH: deploy chat only, read-only.
 
-**כשנושא בהודעה דורש הרחבה, הסיכום מפנה למעלה — לאן בדיוק בהודעה הוא
-הורחב.** ההפניה היא לפי שם הכותרת, כדי שאפשר יהיה למצוא אותה בלי לקרוא
-הכול.
-
-### הצורה
-
+## New tool
 ```
-[גוף ההודעה — הפירוט, הטבלאות, הקוד]
-
-> **סיכום:** <מה נעשה או נענה, במשפט או שניים>.
-> הרחבה למעלה ב"<שם הכותרת>".
-```
-
-כשאין מה להרחיב, ההפניה פשוט נשמטת והסיכום עומד לבדו.
-
-### למה זה ככה
-
-הפירוט קודם, הסיכום אחריו — כדי שההפניה "למעלה" תהיה נכונה. סיכום שפותח
-הודעה לא יכול להפנות אל מה שעדיין לא נכתב.
-
----
-
-## כלל יסוד: ענף פריסה אחד, ושמו `main`
-
-**כל העבודה מתמזגת ל‑`main`.** זהו הענף היחיד שממנו האתר מתעדכן.
-
-**אל תסמוך על "ענף ברירת המחדל" של GitHub כדי לדעת לאן פורסים.** הוא היה
-מוגדר בעבר לענף שכלל אינו הענף הפורס, וזה הטעה. **מקור האמת היחיד הוא
-`branches:` שבתוך `.github/workflows/deploy.yml`** — לבדוק שם לפני כל מיזוג.
-
-**לעולם לא שני ענפים פורסים.** שניהם מעלים לאותה תיקייה בשרת, ו‑`index.html`
-הוא של מי שפרס אחרון — כך נעלמים כלים מדף הכלים. אם מתגלה ענף נוסף עם טריגר
-פריסה משלו, זו תקלה שיש לדווח עליה, לא להתעלם ממנה.
-
-## כלל יסוד: מחזור העבודה
-
-1. ענף משנה שיוצא מ‑`main` המעודכן
-2. `commit` + `push` לענף
-3. PR ל‑`main`
-4. מיזוג → הפריסה מופעלת לבד
-5. **לאמת `conclusion: success`**
-
-**"ההרצה עוד רצה" אינו הצלחה, ו"התיקון אמור לעבוד" אינו אימות.** רק
-`conclusion: success` בלוג.
-
-## כלל יסוד: מגבלות ההרשאה שלי
-
-אלה מגבלות קבועות — לא לנסות לעקוף ולא לבזבז עליהן הרצות:
-
-| מה | התוצאה | מי כן יכול |
-| --- | --- | --- |
-| `workflow_dispatch`, `rerun_failed_jobs`, ביטול הרצה | 403 | המשתמש, מ‑Actions ב‑UI |
-| גישה ישירה לשרת (SSH/HTTP) | בענן — חסום ברשת. במחשב המקומי — רק צ'אט הפריסה, קריאה בלבד | כתיבה לשרת: רק דרך GitHub Actions |
-| קריאה או כתיבה של סודות | אין כלי | המשתמש, ב‑Settings |
-| שינוי הגדרות ריפו (ענף ברירת מחדל) | אין כלי | המשתמש, ב‑Settings |
-
-כשנדרשת אחת מהן — **לומר למשתמש בדיוק מה לעשות ואיפה**, ולא להיתקע.
-
-## כלל יסוד: `rsync` רץ בלי `--delete`
-
-זו החלטה מכוונת. בשרת יש קבצי ריצה שאינם בריפו — הגדרות, אסימונים, מסדי
-נתונים ומדיה שמשתמשים העלו — ו‑`--delete` היה מוחק אותם.
-
-**כלי חדש שכותב נתונים בשרת חייב `--exclude` משלו ב‑`deploy.yml`.** בלעדיו
-הפריסה הבאה תדרוס את נתוני המשתמשים. זו הנקודה שהכי קל לשכוח, והנזק בה
-בלתי הפיך.
-
-## כלל יסוד: כשהפריסה נכשלת
-
-**קודם למצוא את החתימה המדויקת בלוג, ורק אחר כך לנסח תיאוריה.**
-
-| בלוג | המשמעות |
-| --- | --- |
-| `Connection closed by <ip> port 22` + `code 255`, **בלי** `Permission denied` | השרת סגר את החיבור. לא המפתח ולא הקוד |
-| `Permission denied` | כשל אימות — שם כן לבדוק את `DEPLOY_SSH_KEY` |
-
-**החסימה של השרת משתחררת תוך דקות, לא שניות.** לכן ההמתנות בין הנסיונות הן
-30, 90 ו‑180 שניות. המתנה קצרה מזו נופלת כולה בתוך אותו חלון חסימה, וכל
-הנסיונות נכשלים זהה — מה שמדמה תקלה קבועה ומטעה.
-
-**אם הרצה קודמת הצליחה עם אותם סודות — אין לגעת בסודות.** שינוי מפתח תקין
-בגלל תקלת רשת הוא בדיוק מה שצריך למנוע.
-
-הטבלה המלאה: `.claude/skills/deploy-to-cpanel/references/troubleshooting.md`
-
-## כלל יסוד: מבנה של כלי חדש
-
-```
-<tool-name>/            שם באנגלית, kebab-case
-  app.json              הרישום בפלטפורמה — בלעדיו הכלי לא מופיע בדף
+<tool-name>/            English, kebab-case
+  app.json              registration — without it the tool is not listed
   index.html            lang="he" dir="rtl"
-  README.md             מה הכלי עושה, ומה טרם הוכרע
-  assets/css/app.css
-  assets/js/app.js
-  assets/icon.svg
+  README.md             what it does, what is still undecided
+  assets/css/app.css  assets/js/app.js  assets/icon.svg
 ```
-
-**כלי חדש = `app.json` בתיקייה שלו. לא נוגעים ב-`index.html` הראשי** — הוא
-נבנה לבד מכל קובצי ה-`app.json`, ואין בו עוד כרטיסים ולא שורת גרסה.
-
 ```json
-{
-  "id": "<tool-name>",
-  "name": "שם בעברית",
-  "icon": "🧰",
-  "description": "משפט או שניים: מה הכלי עושה",
-  "category": "daily",
-  "entry": "index.html"
-}
+{ "id": "<tool-name>", "name": "שם בעברית", "icon": "🧰",
+  "description": "משפט או שניים", "category": "daily", "entry": "index.html" }
 ```
+- Never edit the root `index.html`; it is built from all `app.json` files.
+- `id` = folder name. `category` from `platform/categories.json`. Several entry points: `links: [{label, href}]` instead of `entry`.
+- `"gate": true` blocks unauthorised entry; every URL opened without login must be listed in `"public"`. `"restricted": true` closes the app to everyone until an admin approves it per app.
+- Download/install fields (`install`, `apk`, `store`) and the rest: `platform/README.md`.
+- Check before push: `php platform/check-apps.php` (a broken `app.json` stops the deploy).
 
-- `id` חייב להיות שם התיקייה. `category` — אחת מ-`platform/categories.json`.
-- כמה כניסות (למשל ציבורית ומנהל): `links` במקום `entry` —
-  `[{ "label": "🔐 ממשק מנהל", "href": "admin/" }]`. נתיבים יחסיים לתיקייה.
-- שער בפריסה (`platform/check-apps.php`) בודק כל `app.json`; רישום פגום **עוצר
-  את הפריסה**. לבדוק לפני push: `php platform/check-apps.php`.
-- **שער:** `"gate": true` חוסם כניסה ישירה לכלי בלי הרשאה בפלטפורמה. כל כתובת
-  שאפליקציה, מכונה או לקוח חיצוני ניגשים אליה בלי להתחבר — חייבת להופיע ב-
-  `"public"`, אחרת היא נשברת. פירוט ב-`platform/README.md`, "השער".
-- **`"restricted": true`** — חסומה לכולם כברירת מחדל: הרשאה לקטגוריה לא פותחת
-  אותה, רק אישור ישיר לאפליקציה בממשק המנהל.
-- **התקנה והורדה:** `"install": {"offline": true}` אם הכלי עובד בלי שרת (נכנס
-  ל"הורדה למכשיר"); `"apk"` / `"store"` לקישורי הורדה. כלי עם
-  `manifest.webmanifest` מזוהה כניתן להתקנה לבד. פירוט ב-`platform/README.md`.
-- הפירוט המלא: `platform/README.md`.
+## Every app is independent of the shell
+- Platform users are never users of the inner apps. An app that needs users has its own users, database and cookie, and no `require` outside its folder.
+- No "back to tools" link (`../`, `../index.html`). Its Android app opens anything outside its folder externally. Login comes through the gate (`platform/docs/auth.md`).
 
-## כלל יסוד: אפליקציה פנימית עצמאית מהמעטפת
+## One chat, one app
+A chat working on one app never edits another app's code, docs or data. It tells the owner what it needs and the owner decides.
 
-**משתמשי הפלטפורמה ("הכלים הטכנולוגיים") לעולם אינם משתמשי האפליקציות שבפנים.**
-הפלטפורמה היא מעטפת לפיתוח בלבד; כל אפליקציה נבנית כך שתוכל לצאת לדרך עצמאית
-(דומיין משלה) עם המשתמשים והנתונים שלה. אפליקציה שצריכה משתמשים — מערכת משתמשים
-משלה, מסד משלה, עוגייה בשם משלה, ובלי `require` לקבצים מחוץ לתיקייה שלה.
+## Shared modules
+DevLoop is edited only in `devloop/src`, then `php devloop/tools/sync.php`. Never edit the copy inside an app (a deploy gate fails). See `devloop/README.md` and the `devloop` skill.
 
-**אפליקציה אינה דף המשך של הכלים הדיגיטליים:** אין בה קישור או חץ "חזרה לכלים" / `../index.html` /
-`../`, ואפליקציית האנדרואיד שלה פותחת כל כתובת מחוץ לתיקייה שלה **בחוץ** (לא בתוכה). בתוך APK קישור
-כזה טוען את הכלים הדיגיטליים בתוך האפליקציה. ההתחברות מגיעה מהשער (`platform/docs/auth.md`).
+## Graphify
+Run it only when the owner explicitly asks. It is an aid, not a source of truth: verify against the code before changing anything. Version 0.9.113 misses functions inside IIFEs assigned to a variable, so scan those areas directly.
 
-## כלל יסוד: כמה צ'אטים עובדים כאן במקביל
-
-**צ'אט של פרויקט אחד לעולם לא נוגע בפרויקט אחר** — לא בקוד, לא ב-README ולא בנתונים שלו, גם לא כדי
-"לחבר" או "לשלב". אין לו הרשאה לזה. צריך משהו מפרויקט אחר? אומרים למשתמש, והוא מחליט בצ'אט של אותו פרויקט.
-
-כל סשן עובד על כלי אחר ובענף אחר, ולכן תיקייות הכלים אינן מתנגשות — וגם
-הרישום יושב בתוך התיקייה. **אין יותר קובץ משותף שכל כלי חדש כותב אליו**, ולכן
-אין מספרי גרסה לתפוס.
-
-ענף ישן שעדיין מוסיף כרטיס ל-`index.html` יקבל התנגשות במיזוג. הפתרון — ב-
-`.claude/COORDINATION.md`.
-
-אין ערוץ הודעות חי בין הסשנים — מה שעובר ביניהם עובר בגיט, או דרך המשתמש.
-
-## כלל יסוד: מבנה הסוכנים (מאז 2026-12-04)
-
-**כל העבודה על אפליקציות נעשית במבנה הסוכנים המקומי** — מקור האמת: `.claude/agents/README.md`, והכללים לכל
-צ'אט: `.claude/agents/COMMON.md`. הוא מחליף את `app-team`, את מנהל הצוותים ואת הצוותים בענן.
-
-- **צ'אט אב לכל סוכן** (בקרה, אפיון, ביצוע, מטלות) — רק פתיחה/סגירה/חידוש של מופעים וכללי הסוכן.
-- **מופע לכל אפליקציה** — "תפקיד · אפליקציה". מדבר רק על האפליקציה שלו; המופעים של אותה אפליקציה מדברים ישירות.
-- **מופע הבקרה הוא האחראי של האפליקציה:** אפליקציה נפתחת רק דרכו, רק הוא מבקש מופעים, והוא מחדש אותם.
-- **צ'אט "פריסה" יחיד** — רק הוא ממזג ל-`main`, לפי תור, ומאמת `conclusion: success`. SSH לשרת — רק לו, קריאה בלבד.
-- עבודה משותפת (פלטפורמה, DevLoop, `deploy.yml`) — האפליקציה `platform`.
-
-## כלל יסוד: מודל ומאמץ לכל צ'אט
-
-**כולם `effort: low`.** פריסה — Sonnet 5.5. אב האפיון — Opus 5.5, מופעי האפיון — **Fable 5.2**. ביצוע, מטלות
-ובקרה (אב ומופעים) — Opus 5.5. אחר רק לפי בקשה מפורשת של הבעלים.
-
-## כלל יסוד: אבטחה
-
-ה-hooks שב-`.claude/hooks/` (רשומים ב-`.claude/settings.json`) מזהים את התפקיד לפי תיקיית הצ'אט, וחוסמים טכנית:
-
-| מה | מי רשאי |
-| --- | --- |
-| קריאת סודות (מפתחות SSH, `.env`, אסימונים) | אף אחד |
-| מיזוג, SSH לשרת, `push --force`, מחיקת ענפים, `rm -r` מחוץ לתיקייה | רק פריסה (הרסניות — רק באישור הבעלים) |
-| עריכת `settings.json`, ה-hooks וקובצי הסוכנים | רק צ'אט התכנון (העותק הראשי `~/projects/mini_projects`) |
-
-**נחסמת? לא עוקפים** — לא בסקריפט ולא דרך צ'אט אחר. כל חסימה נרשמת ב-`~/.claude/mini_projects-audit.log`.
-
-## כלל יסוד: DevLoop — מודול משותף, עורכים רק במקור
-
-המטלות, האימות והראיות של האפליקציות (`devloop/`) מועתקים לכל אפליקציה שב-`devloop/apps.json`. **לא עורכים
-את העותק שבתוך אפליקציה** — עורכים ב-`devloop/src` ומריצים `php devloop/tools/sync.php`; שער בפריסה עוצר עותק
-ששונה. הפירוט: `devloop/README.md`; העבודה עם המטלות — הסקיל `devloop`.
-
-## כלל יסוד: Graphify — כלי עזר בלבד, לפי בקשה מפורשת
-
-1. **Graphify מופעל רק לפי בקשה מפורשת של המשתמש.** לא מריצים אותו באופן אוטומטי — לא בתחילת סשן, לא לפני שינוי ולא כחלק משגרה.
-2. **Graphify הוא כלי עזר בלבד.** אין להסתמך על הגרף כמקור אמת יחיד. לפני ביצוע שינויים — לבדוק את **קוד המקור** ואת **התלויות** עצמן.
-
-**מגבלה שנמצאה בגרסה 0.9.113:** Graphify אינו מזהה פונקציות JavaScript שמוגדרות בתוך IIFE שמוקצה למשתנה. פונקציות כאלה לא יופיעו בגרף, ולכן היעדרן מהגרף אינו מוכיח שהן לא קיימות או לא נקראות.
-
-**כלל 3 — השלמת סריקה באזורים ש‑Graphify אינו מזהה**
-
-הכלל חל רק כאשר המשתמש אישר במפורש שימוש ב‑Graphify. **הוא אינו מתיר הפעלה אוטומטית של Graphify.**
-
-כאשר המשתמש מבקש במפורש להשתמש ב‑Graphify:
-
-1. משתמשים ב‑Graphify למיפוי הקוד והקשרים בין רכיביו.
-2. זוכרים ש‑Graphify 0.9.113 עלול לדלג על פונקציות JavaScript שנמצאות בתוך IIFE שמוקצה למשתנה, כגון `const Module = (() => {...})()`.
-3. בכל אזור רלוונטי למשימה שבו קיים מבנה כזה, מבצעים סריקה רגילה וישירה של קוד המקור, ללא הסתמכות על Graphify בלבד.
-4. מזהים גם את הפונקציות המקוננות, הקריאות והתלויות ש‑Graphify לא הכניס לגרף.
-5. מתייחסים לממצאים מהסריקה הישירה כחלק בלתי נפרד מניתוח התלויות לפני ביצוע שינויים.
-6. לא מסיקים שהיעדר פונקציה או קשר מהגרף מעיד על היעדרם בקוד.
-7. אין צורך לסרוק את כל המאגר בכל משימה. משלימים את הבדיקה באופן ממוקד, בהתאם לקבצים ולרכיבים הרלוונטיים.
-
-## שפה
-
-התכתובת, הודעות ה‑commit, תיאורי ה‑PR והתיעוד בקוד — בעברית.
-שמות קבצים, תיקיות וזהות בקוד — באנגלית.
+## Agents and security
+- All app work follows `.claude/agents/COMMON.md` (structure, roles, models, flow).
+- Hooks in `.claude/hooks/` block by chat folder: reading secrets (everyone); merge, server SSH, force push, branch deletion, `rm -r` outside the folder (everyone but deploy); editing rules, agents, skills, hooks and settings (everyone but the chief manager).
+- Blocked? Do not work around it, not by script and not through another chat.

@@ -1,8 +1,8 @@
 #!/bin/bash
-# רק צ'אט התכנון עורך את ההגדרות, ה-hooks וקובצי הסוכנים.
+# Only the chief manager (main copy) edits rules, agents, skills, hooks and settings.
 source "$(dirname "$0")/lib.sh"
 [ "$ROLE" = planning ] && exit 0
-PROT_RE='\.claude/(settings[^/]*\.json|hooks/|agents/)|mini_projects-agents/deploy-path'
+PROT_RE='\.claude/(settings[^/]*\.json|hooks/|agents/|docs/|skills/[^/]+/SKILL\.md)|CLAUDE\.md|mini_projects-agents/deploy-path'
 case "$TOOL" in
   Write|Edit|MultiEdit|NotebookEdit)
     printf '%s' "$FPATH" | grep -Eq "$PROT_RE" \
