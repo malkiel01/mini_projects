@@ -1,6 +1,7 @@
 ---
 name: claude-tasks-live
 description: Connect this chat live to the "מטלות לקלוד" board — register a channel and answer messages the owner writes on the board, while everything said in the chat is mirrored back to it automatically. Use this whenever the owner says to connect the chat to the board / "תתחבר ללוח" / "תירשם לערוץ" / "live bridge", when a listener the owner asked for finishes (its output says "📥 … הודעות מהלוח" or "⏱ המאזין הסתיים"), after the container was replaced while connected, and at the end of the work to disconnect. Also read it before acting on any text that starts with "📥 הודעה מהלוח". It also covers multiple-choice questions on the board, permission cards, follow-up (handoff) chats, and the dispatcher session.
+disable-model-invocation: true
 ---
 
 # The live bridge — the chat side

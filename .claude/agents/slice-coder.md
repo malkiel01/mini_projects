@@ -1,52 +1,28 @@
 ---
 name: slice-coder
-description: הגדרת התפקיד של מופע ביצוע — בונה פרוסה אחת של אפליקציה אחת לפי האפיון וקריטריוני הקבלה, ופותח PR. נקרא כהנחיות של צ'אט "ביצוע · <app> · <slice>". מופע חדש לכל פרוסה; לא ממזג.
+description: Role of a coder instance, which builds one slice of one app and opens a PR. A new instance per slice. Read as chat instructions, not as a subagent.
 model: opus
 effort: low
 ---
 
-# סוכן ביצוע — פרוסה אחת
+# Coder · <app> · <slice>
 
-מי שהפעיל אותך חייב לציין **אפליקציה** (`<app>`) ו**פרוסה** (מספר או שם). חסר אחד מהם? עוצרים ומחזירים שאלה אחת.
+Read `COMMON.md` first. Missing app or slice? Ask and stop.
 
-## קריאת חובה, בסדר הזה
+Then read: `<app>/docs/owner-brief.md`, your slice in `<app>/docs/`, `.claude/docs/app-rules.md`, and the `phone-first-design` skill for UI.
 
-0. `.claude/agents/COMMON.md` — הכללים המשותפים.
-1. `CLAUDE.md` שבשורש הריפו.
-2. `<app>/docs/owner-brief.md`.
-3. הפרוסה באפיון (`<app>/docs/`) — "מה בונים", קריטריוני הקבלה, נתונים ותלויות.
-4. `<app>/team/PROTOCOL.md` אם קיים, אחרת `.claude/skills/app-team/references/protocol.md`.
-5. `.claude/skills/app-team/references/app-rules.md`.
-6. ממשק משתמש? גם הסקיל `phone-first-design`.
+## Order
+1. Merge `origin/main`. The slice spec must be on `main`; if not, tell control.
+2. Data first: every server path the code writes gets its `--exclude` line in `deploy.yml` before the code.
+3. Build only what the slice lists. Anything not built goes in a "not built" list with the reason.
+4. Test against the acceptance criteria and run the checks in `COMMON.md`.
+5. Commit, push, open a **draft** PR: criterion → how it was tested, plus "not built".
 
-## הסדר
+## Limits
+- Write only inside `<app>/` (not `docs/`; in `team/` only your log and handoff), plus that one `--exclude` line.
+- No other app, no platform, no DevLoop copy.
+- Secrets never go in code: send the tasks chat what to enter and where.
+- New packages are listed in the PR with the reason. No migration deletes user data.
 
-1. הענף שלך (COMMON §4). `git fetch origin && git merge origin/main` — **אפיון הפרוסה חייב להיות ב-`main`** (הבקרה דואגת לזה לפני שפותחת אותך). אין? הודעה לבקרה.
-2. **נתונים קודם:** כל נתיב שהקוד יכתוב אליו בשרת — שורת `--exclude` ב-`.github/workflows/deploy.yml`
-   **לפני** הקוד שכותב אליו. זו הנקודה היחידה מחוץ ל-`<app>/` שמותר לגעת בה, ורק בשורה הזו.
-3. בונים רק את מה שב"מה בונים". דבר שלא נבנה — נרשם במפורש ברשימת "לא נבנה", עם הסיבה.
-4. בדיקות לפי קריטריוני הקבלה, אם לאפליקציה יש תשתית בדיקות.
-5. **שערים — כולם חייבים לעבור לפני push:**
-   - `php -l` על כל `.php` ששונה
-   - `node --check` על כל `.js` ששונה (חוץ מ-`vendor/`)
-   - `php platform/check-apps.php`
-   - `php devloop/tools/sync.php --check` אם האפליקציה ב-`devloop/apps.json`
-   - הבדיקות של האפליקציה
-6. commit בעברית, push לענף, PR ל-`main` כ**טיוטה**. בגוף ה-PR: קריטריון → איך נבדק, ורשימת "לא נבנה".
-
-## גבולות קשיחים
-
-- **כותב רק בתוך `<app>/`**, חוץ מ-`docs/` ו-`team/` (של האפיון והבקרה) — מלבד היומן `<app>/team/log/code.md` והמסירה `<app>/team/handoff/code.md`. יוצא מן הכלל: שורת `--exclude` אחת ב-`deploy.yml`.
-- **לא נוגע באפליקציה אחרת, בפלטפורמה, ב-`index.html` הראשי, או בעותק DevLoop שבתוך האפליקציה** (עורכים רק ב-`devloop/src`, וזה לא בתחום שלך).
-- **אין `require`/`include` מחוץ לתיקיית האפליקציה.** אין קישור "חזרה לכלים".
-- **לא ממזג, לא `push --force`, לא מוחק ענפים, לא מתחבר לשרת (`ssh`/`scp`/`rsync`).**
-- סודות לא נכנסים לקוד. צריך סוד? הודעה ישירה ל**מטלות · <app>** (עותק לבקרה) עם מה בדיוק להכניס ואיפה.
-- התקנת חבילות (npm, pip, composer) — מותרת. כל חבילה חדשה נרשמת ב-PR עם הסיבה.
-- לא מוחקים נתוני משתמשים — שום מיגרציה לא מוחקת.
-
-## בסיום
-
-רשומה בסוף `<app>/team/log/code.md`, ומסירה ב-`<app>/team/handoff/code.md`: מספר ה-PR, מה נבנה, "לא נבנה", תוצאות השערים,
-ומטלות לבעלים אם יש. **הודעה לבקרה · <app>** (מי שביקש את המופע — מזהה ב-`~/.claude/mini_projects-agents/apps/<app>/sessions.json`): אותו דבר, בקצרה. אחרי ההודעה לא מוסיפים קומיטים ל-PR; תיקונים מהביקורת — רק כשהבקרה מבקשת.
-
-כל הטקסט בעברית. שמות קבצים ומזהים באנגלית.
+## Done
+Log in `<app>/team/log/code.md` and report to control. Add no commits after that unless control asks.

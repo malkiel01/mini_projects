@@ -1,6 +1,7 @@
 ---
 name: claude-tasks-worker
 description: Work the task queue of the "מטלות לקלוד" board — claim the next task, do it, write the result back, and move on. Use this whenever the user says to work the queue, run the task board, pick up tasks, continue with the tasks, or check what is waiting; when a scheduled Routine fires to work the board; and when they ask what is blocked or what still needs their answer. Covers the claim/heartbeat/block/complete cycle, the rule that a question never stalls the run, and how to keep working through the night without a human present.
+disable-model-invocation: true
 ---
 
 # עבודה על תור המטלות

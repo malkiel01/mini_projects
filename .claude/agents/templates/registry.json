@@ -1,11 +1,6 @@
 {
   "updated": "<YYYY-MM-DD HH:MM>",
-  "planning": "local_…",
-  "deploy":   "local_…",
-  "parents": {
-    "control": "local_…",
-    "spec":    "local_…",
-    "code":    "local_…",
-    "tasks":   "local_…"
-  }
+  "chief":  "local_…",
+  "tasks":  "local_…",
+  "deploy": "local_…"
 }
