@@ -4,6 +4,11 @@ Status: **draft**, 2026-12-10. Written from the three code audits in `docs/audit
 decisions in `docs/owner-brief.md`, the target in `docs/spec.md` (with its Appendix A) and
 `docs/open-questions.md`, as they stood at commit `43aa1ff2`.
 
+**Updated 2026-12-10, after the owner answered the open questions** (D-34 to D-60 in the brief). Nine tasks were
+added (FT-C14 to FT-C17, FT-D28 to FT-D32), and the tasks that waited for an answer now say what to build.
+A task line may still name an OQ that has been answered: section 5.2 gives the decision for each, and the
+decision is what binds.
+
 ## 1. What this is
 
 The spec describes Migdalor as it should be. This report lists every known difference between that target and
@@ -32,7 +37,7 @@ A task whose evidence is [suspected] keeps the priority it would have if confirm
 - **Evidence:** where the audit found it, and how sure the audit was.
 - **What to do**, **Done when** (something a person can observe), **Depends on** (other tasks).
 - **Owner decision:** `D-n` is a binding decision in the brief. `OQ-n` is question ש-n in
-  `open-questions.md`, not answered yet. `NEEDS OWNER (Qn)` is a question nobody has asked yet; all of them are
+  `open-questions.md`; most were answered on 2026-12-10 (section 5.2), and six are still open. `NEEDS OWNER (Qn)` is a question nobody has asked yet; all of them are
   in section 5.1.
 - Group C adds **Move first** (what must exist elsewhere before anything is deleted). Group F adds **Data
   migration**.
@@ -62,34 +67,34 @@ path. [suspected] = plausible, not proven. "Re-read" marks a line opened again w
 
 ## 2. Summary
 
-143 tasks.
+152 tasks (143 in the first edition, and nine added after the owner's answers of 2026-12-10).
 
 | Group | P0 | P1 | P2 | P3 | Total |
 |---|---|---|---|---|---|
 | A. Security and data exposure | 2 | 5 | 2 | 1 | 10 |
 | B. Bugs | 0 | 11 | 16 | 2 | 29 |
-| C. Removals decided by the owner | 0 | 1 | 11 | 1 | 13 |
-| D. Gaps to the target | 0 | 17 | 8 | 2 | 27 |
+| C. Removals decided by the owner | 0 | 1 | 15 | 1 | 17 |
+| D. Gaps to the target | 0 | 20 | 10 | 2 | 32 |
 | E. Dead code and duplicates | 0 | 0 | 4 | 9 | 13 |
 | F. Legacy schema and naming | 0 | 1 | 8 | 4 | 13 |
 | G. Documentation | 0 | 1 | 7 | 3 | 11 |
 | H. Tests | 0 | 8 | 4 | 1 | 13 |
 | I. Needs device verification | 0 | 12 | 2 | 0 | 14 |
-| **Total** | **2** | **56** | **62** | **23** | **143** |
+| **Total** | **2** | **59** | **68** | **23** | **152** |
 
 By component. A task that touches several components is counted under each.
 
 | Component | Tasks |
 |---|---|
-| server | 87 |
-| android (the child app) | 73 |
-| parent PWA | 20 |
+| server | 95 |
+| android (the child app) | 79 |
+| parent PWA | 27 |
 | docs | 16 |
-| dev console | 11 |
+| dev console | 13 |
 | platform-owned file | 4 (FT-A10, FT-C09, FT-E13, FT-H12) |
 
-Waiting on the owner: 11 new questions (section 5.1), and 20 questions already asked in `open-questions.md` that
-at least one task waits for (section 5.2). More than twenty tasks end in a deletion, which the owner approves one
+Waiting on the owner: 11 new questions (section 5.1), and the six questions still open in `open-questions.md`
+(section 5.2). More than twenty tasks end in a deletion, which the owner approves one
 by one (rule 2 above, and Q9).
 
 ## 3. Tasks
@@ -101,11 +106,12 @@ by one (rule 2 above, and Q9).
 | Slice A: DevLoop | `docs/slices.md` | Draft PR 1933, blocked on the platform part | Its platform part replaces the two `data/` excludes in `.github/workflows/deploy.yml:407-408` by "all of `data/` except `.htaccess`". That closes SRV §7.1: `data/error.log`, `data/search.lock`, `data/config.json` and `data/signing.key` have no exclude today. |
 | Slice B: a failing test stops the deploy | `docs/slices.md` | Migdalor part merged (PR 1932). The step in `deploy.yml` is missing. | Every test added in group H runs through `tests/run.sh`. Until the platform adds the step, the README line about it is untrue: FT-G02. |
 | Deploy excludes for `docs/`, `tests/`, `team/` | `docs/slices.md` ("הלאה"), `team/board.md` row 5 | Platform, waiting | Re-read `.github/workflows/deploy.yml:401-408`: for Migdalor only `android/`, `data/*.sqlite*` and `data/apk/` are excluded. The audits and this report describe holes that are still open. Once their branch is merged, the next deploy uploads them to the production server, where anyone who may enter Migdalor through the gate can read them. It should be closed before any other family gets through that gate. |
-| `restricted` and `sso` in `app.json` | `docs/slices.md` ("הלאה") | OQ-05; D-33 with OQ-30 | FT-D01 depends on both. |
+| `restricted` and `sso` in `app.json` | `docs/slices.md` ("הלאה") | `restricted` is not switched on (D-37). Sign-in is through the platform only (D-33, D-57). | FT-D01 depends on both. |
 | `dev/open-items.json` | Slice A | Created empty by slice A | Filled from this report after the spec is approved. |
 
 No task exists for: payments (D-31), a subdomain (D-21, later), a child device on iOS and whole-device VPN
-filtering (OQ-04, undecided).
+filtering (D-36, later), and a child's Windows computer (D-58 to D-60: part of Migdalor, specified in a spec
+series of its own, built only after Android is stable).
 
 ---
 
@@ -130,14 +136,14 @@ filtering (OQ-04, undecided).
 - **Evidence:** SRV §5.2 [run] and [read]. `admin/index.php:19-58` approves, pauses, activates and deletes any child of any account (the list has no account filter, `:61-66`). Its delete is a bare `DELETE FROM users` (`:51`) that leaves the child's `audit`, `alerts` and `traces` rows behind. `admin/user.php:130-135` disconnects a device and resets a quota. `admin/alerts.php:26-32` rewrites a child's YouTube setting with no ownership check and outside the change history. DOC R8, R10, R13, §8. Only the operator (`users.is_admin = 1`) reaches the panel (`team/board.md`), so this is not one family reaching another. It contradicts D-27, and the delete destroys data only in part.
 - **What to do:** Without waiting for the full removal (FT-C04), delete these seven POST actions. The panel and its link stay until the catalog, the market stock and the health page have moved. Add a migration that deletes `audit`, `alerts` and `traces` rows whose child no longer exists; keep rows with no child id and operator events (FT-B08).
 - **Done when:** The three pages offer nothing that changes a child, a device or a child's YouTube setting. A POST of each old action changes nothing (test). The orphan count is zero after the deploy.
-- **Depends on:** — (a parent can already switch YouTube back on from the child sheet; one-tap reopening is FT-D17) · **Owner decision:** D-9, D-27, plus approval of the deletion (D-4). OQ-26 (default: the developer acts on whole accounts only; if the owner answers otherwise, single-child actions are rebuilt in the console with ownership checks, not kept here).
+- **Depends on:** — (a parent can already switch YouTube back on from the child sheet; one-tap reopening is FT-D17) · **Owner decision:** D-9, D-27, plus approval of the deletion (D-4). D-53 (answer to OQ-26): the developer may suspend or delete a single child. Those two actions are rebuilt in the console (FT-D28); they are not kept here.
 
 #### FT-A04 — A stale per-child expiry date can release a device of a valid account
 - **Priority:** P1 (P0 if production holds a child with a per-child date) · **Component:** server
 - **Evidence:** SRV §6.6 [run], §5.4, §3.1. `accountState()` uses `account_expires_at ?? expires_at` (`lib/policy.php:444`). With a device token the account's date is present. On `do=pair` and `do=login` the bare child row is passed (`api/index.php:310,330,347`), so an old `users.expires_at` yields "released", and the answer carries a signed release token (`api/index.php:100`) that tells the device to drop every restriction. In the other direction, an expired or suspended account is not reflected in that first answer. Only the old panel ever wrote the column (`admin/user.php:87`).
 - **What to do:** Load "a child with its account's fields" in one function and use it on every path that judges state: pairing, login until FT-C05, the token path, and the parent's card (FT-B05). First ask the deploy chat for a read-only count of production rows where the column is not empty; that sets the priority. The column itself is not dropped here.
 - **Done when:** The same child gets the same `state.code` through pairing and through `do=policy` (FT-H04). A child with a past per-child date in a valid account is not released when it pairs. Pairing into an expired or suspended account says so in the first answer.
-- **Depends on:** — · **Owner decision:** OQ-13 (whether a per-child expiry exists at all; proposed: no). Until it is answered the column stays and only the inconsistency is fixed. The drop is FT-F03.
+- **Depends on:** — · **Owner decision:** D-42 (answer to OQ-13): expiry exists on the account only. This task fixes the inconsistency; the column is dropped in FT-F03.
 
 #### FT-A05 — A download is handed to another app, outside the filter
 - **Priority:** P1 · **Component:** android
@@ -156,9 +162,9 @@ filtering (OQ-04, undecided).
 #### FT-A07 — At Light level the child can reach the screens that remove Migdalor
 - **Priority:** P1 · **Component:** android
 - **Evidence:** AND B21 [read] for the code, [suspected] per manufacturer: the removal guard watches class names of `com.android.settings` only (`A/AppGuardService.kt:196-208`). Settings screens of other manufacturers, and the Accessibility screen where the service itself is switched off, are not guarded. AND §3: all of Settings is open for 3 minutes whenever Migdalor itself opened one settings screen (`A/AppPolicy.kt:30-33`, `:92-94`).
-- **What to do:** Nothing can be built before OQ-23 is answered. After the answer, either Settings is blocked as a whole and this guard becomes a second line, or the guard is extended and verified per device family (FT-I08). In both cases the loss of a required permission must reach the parent (FT-D16).
+- **What to do:** The owner chose to block Settings as a whole at Light level (D-50); that is FT-D29. This guard stays as a second line behind it, and is verified per device family (FT-I08). In both cases the loss of a required permission must reach the parent (FT-D16).
 - **Done when:** On every Light-level device in the matrix the child cannot switch the accessibility service off or deactivate the device-admin without the parent being notified.
-- **Depends on:** FT-D11, FT-D16, FT-I08 · **Owner decision:** OQ-23 (block Settings at Light level; no default), OQ-17. D-6 already accepts that Light level can be bypassed with effort; this task is about how much effort, and about the parent knowing.
+- **Depends on:** FT-D11, FT-D16, FT-I08 · **Owner decision:** D-50 (Settings blocked at Light level, with a Wi-Fi screen), D-45 (home screen required). D-6 already accepts that Light level can be bypassed with effort; this task is about how much effort, and about the parent knowing.
 
 #### FT-A08 — Secret keys sit in the database with no documented place or rotation
 - **Priority:** P2 · **Component:** server, docs
@@ -267,9 +273,9 @@ Wrong today, whatever the target says.
 #### FT-B12 — The developer can change the Migdalor password while signed in through the platform; the parent cannot
 - **Priority:** P3 · **Component:** server
 - **Evidence:** SRV §6.11 [read]: `dev/api.php:106` allows `password` while attached to the platform; `parent/api.php:132` blocks it.
-- **What to do:** After OQ-30 is answered, make the two consistent and write the rule into the spec. If the developer keeps a Migdalor password as the fallback, changing it while signed in through the platform is intended and stays.
-- **Done when:** The rule is in the spec and both APIs follow it (FT-H01, FT-H02).
-- **Depends on:** — · **Owner decision:** OQ-30 (default: nothing is removed).
+- **What to do:** The owner decided that Migdalor's own password goes for everyone, the developer included (D-57). So the rule is "no password action in either API", and it is reached by FT-C17. Nothing is changed here before that.
+- **Done when:** After FT-C17 neither API has a password action (FT-H01, FT-H02).
+- **Depends on:** FT-C17 · **Owner decision:** D-57 (answer to OQ-30).
 
 #### FT-B13 — Every failed pairing counts as a guess, and the caller's IP is stored for 90 days
 - **Priority:** P2 · **Component:** server
@@ -288,9 +294,9 @@ Wrong today, whatever the target says.
 #### FT-B15 — The server's address check never receives the session time
 - **Priority:** P2 · **Component:** android, server
 - **Evidence:** AND §8 [read]: the server's `check` reads `session_sec` and `content_type` (`api/index.php:376-378`). The app sends neither (`A/Api.kt:194-199`), so the server judges the "longest continuous session" rule as zero while the device enforces it.
-- **What to do:** Wait for OQ-19. If the session rule stays, send `session_sec`. If it is dropped, remove the field and the rule on both sides. The content-type half is FT-D08.
-- **Done when:** Server and device give the same verdict for the session rule in the shared fixture (FT-H13), or the rule no longer exists.
-- **Depends on:** — · **Owner decision:** OQ-19 (no default; the recommendation is to drop the session rule).
+- **What to do:** The owner dropped the session rule (D-47). Remove the rule, its setting in the parent sheet and the `session_sec` field, on both sides; app first, and the server keeps accepting the field until every device runs the new app. The column goes in FT-F05. The content-type half is FT-D08.
+- **Done when:** The rule no longer exists on the server, in the app or in the parent sheet.
+- **Depends on:** — · **Owner decision:** D-47 (answer to OQ-19), plus approval of the deletion (D-4).
 
 #### FT-B16 — Saving a child sheet with no change makes every device download the permissions again
 - **Priority:** P3 · **Component:** server
@@ -337,9 +343,9 @@ Wrong today, whatever the target says.
 #### FT-B22 — Permissions are stored on the device through more than one code path
 - **Priority:** P1 · **Component:** android
 - **Evidence:** AND C6, B8 [read]: `PolicySync.apply` is declared the single path (`A/PolicySync.kt:6-14`), but `RequestWatcher` saves a fetched policy directly (`A/AccessRequest.kt:99-100`): no staleness check, no clock anchor, no release handling, no enforcement, no update check. An older answer can overwrite a newer policy. AND C13 [read]: the offline-code path stores settings while the device is released and does not apply them. Spec 7.1: exactly one code path receives and applies permissions.
-- **What to do:** Route `RequestWatcher` through `PolicySync.apply`, and make the store's save function private to it. The offline-code path follows if that feature stays.
+- **What to do:** Route `RequestWatcher` through `PolicySync.apply`, and make the store's save function private to it. The offline-code path is not routed: it is removed (FT-C15).
 - **Done when:** One caller of `savePolicy` remains. FT-H10: an older answer cannot replace a newer policy through the request watcher.
-- **Depends on:** — · **Owner decision:** spec 7.1 (D-32). OQ-10 item 5 for the offline-code path.
+- **Depends on:** — · **Owner decision:** spec 7.1 (D-32). D-39 removes the offline code.
 
 #### FT-B23 — When browsing time is over, the home screen also disables allowed apps
 - **Priority:** P1 · **Component:** android
@@ -367,7 +373,7 @@ Wrong today, whatever the target says.
 - **Evidence:** AND C11 [read]: the market window, the 3-minute settings pass (`A/AppPolicy.kt:31`, `:93`), the install window (`A/Enforcer.kt:147`) and the update reminders use the device's wall clock. AND B16 [read]: so does the expiry check of the offline code (`A/OfflinePolicy.kt:22`, `:31`).
 - **What to do:** Measure durations with monotonic uptime. Absolute end times use the trusted clock (FT-B17).
 - **Done when:** Unit tests with an injected clock: moving the wall clock neither extends nor shortens any of these windows.
-- **Depends on:** FT-B17 · **Owner decision:** none needed for the durations. OQ-10 item 5 decides whether the offline code stays.
+- **Depends on:** FT-B17 · **Owner decision:** none needed for the durations. The offline code is removed (D-39, FT-C15), so its expiry check is not fixed.
 
 #### FT-B27 — Diagnostic traces are erased whenever the browser opens, and all carry the label "pip"
 - **Priority:** P2 · **Component:** android
@@ -379,9 +385,9 @@ Wrong today, whatever the target says.
 #### FT-B28 — After "translate", resources from Google hosts bypass the filter until the next page
 - **Priority:** P2 · **Component:** android
 - **Evidence:** AND B18 [read]: once the child taps translate, any sub-resource from `*.gstatic.com`, `translate.google.com` or `translate*.googleapis.com` skips the engine, the ad and content-type rules included (`A/BrowserActivity.kt:356`, `A/BrowserMath.kt:53-59`).
-- **What to do:** If the browser extras stay, narrow the exception to the translate tool's own requests and keep the ad and content-type rules on them.
+- **What to do:** The browser extras stay (D-39). Narrow the exception to the translate tool's own requests and keep the ad and content-type rules on them.
 - **Done when:** Unit test: with translate active, a blocked content type from those hosts is still blocked.
-- **Depends on:** — · **Owner decision:** OQ-10 item 9 (keep or drop the browser extras; nothing is removed or rebuilt before the answer).
+- **Depends on:** — · **Owner decision:** D-39 (the browser extras stay).
 
 #### FT-B29 — The camera lock probably never works
 - **Priority:** P1 · **Component:** android
@@ -424,10 +430,10 @@ specific deletion. "Move first" lists what must exist somewhere else before anyt
 #### FT-C04 — Delete the old admin panel
 - **Priority:** P2 · **Component:** server
 - **Evidence:** SRV §1.4, §2.4 [read]: 10 pages, 22 POST actions, its own cookie `mg_admin`; its admins are rows of the child table with `is_admin = 1`. SRV §5.1 [run]: its permission editor refuses every save and its activity view can show nothing, because every row belongs to an account. SRV §4.3, §5.3, §5.7; DOC R8, R10, 5.17. `app.json:17` still links it as "(זמני)".
-- **Move first:** FT-C01, FT-C02, FT-C03 (catalog, stock and health in the console). FT-D16 and FT-D17 (alerts and reopening in the parent app). FT-A03 (the child actions are already gone). Every admin needs a working developer identity: an old migration copied each admin into `developers` and `parents` (`lib/db.php:272-280`); confirm it before deleting.
+- **Move first:** FT-C01, FT-C02, FT-C03 (catalog, stock and health in the console). FT-D16 and FT-D17 (alerts and reopening in the parent app). FT-A03 (the child actions are already gone). FT-D28 (suspending and deleting a single child exist in the console, D-53). Every admin needs a working developer identity: an old migration copied each admin into `developers` and `parents` (`lib/db.php:272-280`); confirm it before deleting.
 - **What to do:** Delete `admin/`, `lib/ui.php`, the admin-only parts of `lib/privacy.php`, `requireAdmin()` and `checkCsrf()` (`lib/auth.php:252`), the `mg_admin` cookie and the `admin` session kind, the old-panel kind in `lib/platform.php` (`:29-34`, `:69-76`), `tests/privacy.php` (replaced by FT-H05), and the link in `app.json`. Delete the `is_admin` rows from the child table in a migration.
 - **Done when:** `admin/…` answers "not found". A search of the code finds no `mg_admin`, `requireAdmin` or `is_admin`. All tests and `php platform/check-apps.php` pass.
-- **Depends on:** FT-A03, FT-C01, FT-C02, FT-C03, FT-D16, FT-D17, FT-F01 · **Owner decision:** D-9, plus the owner's approval of the deletion itself (D-4). OQ-26 for authority over a single child.
+- **Depends on:** FT-A03, FT-C01, FT-C02, FT-C03, FT-D16, FT-D17, FT-F01 · **Owner decision:** D-9, plus the owner's approval of the deletion itself (D-4). D-53 for authority over a single child.
 
 #### FT-C05 — Remove the child's username and password from the server and the parent app
 - **Priority:** P1 · **Component:** server, parent PWA
@@ -473,7 +479,7 @@ specific deletion. "Move first" lists what must exist somewhere else before anyt
 - **Priority:** P2 · **Component:** server, parent PWA, android
 - **Evidence:** DOC S13, 5.12, §3; AND §2, C10 [read]: after 3 minutes without sync the browser applies `offline_content` (all, approved, none), and after `offline_grace_h` (1 to 72 hours, default 24) it refuses everything (`A/OfflineMath.kt`, `A/BrowserActivity.kt:116-134`). Re-read: `lib/policy.php:68-69`, `lib/db.php:168-170`, `lib/children.php:188-195`, `api/index.php:139-140`, `parent/app.js:562-565,584`. Tests: `tests/offlinemode.php`, `OfflineMathTest`. AND D8, D13: leftovers `"yt_channel_allowed"` (`A/OfflineMath.kt:18`) and `UsageMath.GRACE_MS` (`A/UsageMath.kt:20`).
 - **Move first:** The trusted-clock fix (FT-B17), so that time-limited permissions still end offline once the window no longer closes the browser.
-- **What to do:** App first: remove the content rule and the window from the browser. Then the server and the parent sheet: remove the two settings. Keep sending the fields until every device runs the new app; the columns go in FT-F05. Do not touch the offline code (the QR that carries settings): `A/OfflinePolicy.kt`, the `offline_code` action and `tests/offline.php` are OQ-10 item 5.
+- **What to do:** App first: remove the content rule and the window from the browser. Then the server and the parent sheet: remove the two settings. Keep sending the fields until every device runs the new app; the columns go in FT-F05. The offline code (the QR that carries settings) is removed separately, in FT-C15: `A/OfflinePolicy.kt`, the `offline_code` action and `tests/offline.php`.
 - **Done when:** A device that was offline for more than 72 hours still opens what is permanently allowed. The parent sheet has no offline settings.
 - **Depends on:** FT-B17; complete together with FT-D05 · **Owner decision:** D-32, plus approval (D-4).
 
@@ -501,6 +507,38 @@ specific deletion. "Move first" lists what must exist somewhere else before anyt
 - **Done when:** The account statuses are active and suspended, plus the closed state of FT-D24. No "pending" text in the three interfaces.
 - **Depends on:** FT-A01, FT-F01 · **Owner decision:** D-7, plus approval (D-4).
 
+#### FT-C14 — Remove the "task" approval
+- **Priority:** P2 · **Component:** server, parent PWA, android
+- **Evidence:** Spec §11 and Appendix A (as they stood before the answer): a "task" approves a page with its resources for 5 to 240 minutes, next to "approve temporarily". SRV §3.4 [read]: the `tasks` table, with `created_by` written and never read. AND §1 [read]: the child's home screen has a "tasks" section. The owner dropped it on 2026-12-10 (D-39, OQ-10 item 1). The audits did not list every file of the feature; list them before cutting the slice.
+- **Move first:** A temporary approval of a site must open the page together with the resources it loads, so that nothing a task did is lost. Check it, and only then remove.
+- **What to do:** Parent sheet first: remove the "task" choice from the approval dialog. Then the app: the "tasks" section and the task check in the address decision. Then the server: the actions and, in a migration, the table. A running task ends by itself within 240 minutes, so no data is converted.
+- **Done when:** The parent sees one way to approve for a limited time. No "task" in the three interfaces or in the payload. The shared fixture (FT-H13) has no task case.
+- **Depends on:** FT-D05, FT-F01 · **Owner decision:** D-39, plus approval of the deletion (D-4).
+
+#### FT-C15 — Remove the offline code (the QR that carries settings to a device with no internet)
+- **Priority:** P2 · **Component:** server, parent PWA, android
+- **Evidence:** AND C13, B16 [read]: `A/OfflinePolicy.kt` stores settings while the device is released, does not apply them, and checks expiry with the wall clock (`:22`, `:31`). DOC R22: "offline parent code" in the child's "my settings" (`A/HomeActivity.kt:538-567`). Server: the `offline_code` action and `tests/offline.php` (named in FT-C10). The owner dropped it on 2026-12-10 (D-39, OQ-10 item 5); D-32 makes it unnecessary.
+- **Move first:** Nothing. Permanent permissions stay offline and temporary ones end offline (FT-D05).
+- **What to do:** Remove the entry in the parent app that shows the code, the scan in the child app with `OfflinePolicy`, the server action and its test.
+- **Done when:** No interface offers an offline code. One caller of `savePolicy` remains (FT-B22).
+- **Depends on:** — · **Owner decision:** D-39, plus approval of the deletion (D-4).
+
+#### FT-C16 — Remove the "search with Google" option
+- **Priority:** P2 · **Component:** server, parent PWA, android
+- **Evidence:** Spec 7.3 and Appendix A (before the answer): the parent chooses, per child, Migdalor's own search or Google. `policies.search_engine` (FT-F05). Both engines carry an exception for Google search pages in the address decision (`lib/policy.php:526-605`, `A/Policy.kt:503-557`; FT-D07). The owner dropped it on 2026-12-10 (D-39, OQ-10 item 8).
+- **Move first:** A child whose setting is Google today moves to Migdalor's own search. The owner's family uses the system (D-2): say so in the release note for the parents.
+- **What to do:** Remove the choice from the parent sheet, the Google branch of the search, and the Google-search exception in both engines, in the same step as the new decision order (FT-D07). The column goes in FT-F05.
+- **Done when:** Search has one provider path per default (spec 7.3). The shared fixture has no Google-search case.
+- **Depends on:** FT-D07 · **Owner decision:** D-39, plus approval of the deletion (D-4).
+
+#### FT-C17 — Remove Migdalor's own e-mail and password sign-in, for parents and for developers
+- **Priority:** P2 · **Component:** server, parent PWA, dev console
+- **Evidence:** SRV §1.1 [read]: first-developer set-up in password mode (`lib/accounts.php:365`), password sign-in for developers and parents, the "must change password" gate (`parent/api.php:151`), the password actions (`dev/api.php:106`, `parent/api.php:132`; FT-B12), "reset a parent's password" in the console. DOC O8–O11: `docs/sso-request.md:43` says the password "stays, always" (FT-G08). The owner decided on 2026-12-10 to remove it for everyone, the developer included (D-57, OQ-30); D-33 makes the platform the way in.
+- **Move first:** Every existing parent and developer is linked to a platform identity: ask the deploy chat for a read-only count of those who are not. The first developer of a fresh installation is created through the platform, with no password step. A person who is locked out has a documented way back through the platform.
+- **What to do:** Remove the password forms from the parent app and the console, the password and reset actions, the "must change password" gate and the set-up page of the password mode. In a later migration, the password columns (FT-F04). Repository rule 2 speaks of platform sign-in "with disconnect"; this removes the disconnected mode by the owner's decision, and control is told before the slice is cut.
+- **Done when:** The only way into the parent app and the console is the platform. A search of the code finds no password check for a parent or a developer. FT-H01 and FT-H02 cover one way in.
+- **Depends on:** FT-D01 for new parents; FT-F01 · **Owner decision:** D-57, D-33, plus approval of the deletion (D-4).
+
 ---
 
 ### D. Gaps to the target
@@ -512,21 +550,21 @@ The spec says it; the code does not do it yet.
 - **Evidence:** DOC S12 [read]: not built. SRV §5.9, §1.1: accounts are created only by the developer (`account_create`). DOC R14: the platform bootstrap never creates a parent (`lib/platform.php:69-76`). Re-read `platform/docs/sso.md` section 6 and `platform/docs/auth.md:79`: as documented, the platform already lets an app open a platform account that has permission to that app only (`provision`, with an e-mail invitation), and lets a signed-in person who has no permission reach the addresses an app lists under `signed_in`. Migdalor uses the first today, for parents the developer invites. Spec 3.1.
 - **What to do:** A sign-up path for a person the developer never invited: with a platform identity that is linked to no parent, or with an e-mail address for which Migdalor asks the platform to open an account. The new family account is active at once, valid for one month, with the trial quotas. The console shows new sign-ups, and the developer sets the valid-until date. Creating an account from the console stays. A sign-up address that is open to the internet gets a rate limit.
 - **Done when:** A new identity signs up in the parent app, adds a child and pairs a device without the developer. The console lists the account with the end date of its trial.
-- **Depends on:** FT-D18, FT-C13; the two platform mechanisms are confirmed with the platform chat before the slice is cut · **Owner decision:** D-7, D-33, D-31. OQ-12 (what Migdalor asks beyond the platform identity, and the trial quotas; default: e-mail verification, 3 children, 5 devices). OQ-13 (a trial ends through the same stages; default yes). OQ-29 item 1 (the developer can also create accounts). OQ-05 (`restricted` would close Migdalor to every person until the owner approves them one by one, which contradicts a sign-up that is active at once).
+- **Depends on:** FT-D18, FT-C13; the two platform mechanisms are confirmed with the platform chat before the slice is cut · **Owner decision:** D-7, D-33, D-31. D-41 (trial quotas: 3 children, 5 devices). OQ-12, the part still open (an e-mail verification by Migdalor itself; default: yes). OQ-31 (a trial ends through the same stages; default yes). D-56 (the developer can also create accounts). D-37 (`restricted` is not switched on, so it does not contradict a sign-up that is active at once).
 
 #### FT-D02 — Device time and per-app time: data, API and parent screens
 - **Priority:** P1 · **Component:** server, parent PWA
 - **Evidence:** AND §2, C12 [read]: allowed days, hours and the daily quota apply only inside Migdalor's browser; per-app limits are a separate mechanism with its own counter (`lib/apptime.php`; DOC O1, 5.9). SRV §3.1: the fields are in `policies` (`days_mask`, `window_*`, `daily_quota_min`) and the usage in `usage`. Appendix A: "changed: they apply to the whole device". Spec §8.
-- **What to do:** The existing day, hour and quota fields become device-time rules. The browser becomes one app among the per-app limits. Usage is counted for the device as a whole and per app. The payload carries a device-time block. The parent's "times" tab and the activity report show both layers. The "always allowed" list is built after OQ-19.
+- **What to do:** The existing day, hour and quota fields become device-time rules. The browser becomes one app among the per-app limits. Usage is counted for the device as a whole and per app. The payload carries a device-time block. The parent's "times" tab and the activity report show both layers. The "always allowed" list (D-47): phone calls, messages, and the apps the parent marked.
 - **Done when:** A parent sets device hours and a device quota, and a separate quota for the browser. The report shows device time and time per app.
-- **Depends on:** FT-F01 · **Owner decision:** D-14. OQ-19 (what stays open when device time is over, and whether the session rule stays; no default). OQ-11(b) (a temporary approval that has not ended against device time that has; default: the approval wins). NEEDS OWNER (Q4): on the day this ships, should your children's current browsing hours and quota become whole-device limits as they are, or start as "no limit" for you to set?
+- **Depends on:** FT-F01 · **Owner decision:** D-14. D-47 (phone calls, messages and what the parent marked stay open; the session rule goes, FT-B15). D-40 ב (a temporary approval that has not ended wins over device time that has). NEEDS OWNER (Q4): on the day this ships, should your children's current browsing hours and quota become whole-device limits as they are, or start as "no limit" for you to set?
 
 #### FT-D03 — Device time and per-app time: enforcement on the device
 - **Priority:** P1 · **Component:** android
 - **Evidence:** AND §2, §3 [read]: time is metered only while the browser is in front or playing. Per-app time needs the accessibility service even on a Device Owner phone (`A/AppPolicy.kt:77-81`), and ticks every 15 seconds with the screen on (`A/AppGuardService.kt:77-100`). AND C3.
-- **What to do:** Count screen-on time for the whole device and per app, the browser included. When device time is over, or outside the allowed hours, block everything except the always-allowed set. Enforce all of it offline against the trusted clock. Home-screen tiles follow device time.
+- **What to do:** Count screen-on time for the whole device and per app, the browser included. When device time is over, or outside the allowed hours, block everything except the always-allowed set (D-47) and whatever has a temporary approval that has not ended (D-40 ב). Enforce all of it offline against the trusted clock. Home-screen tiles follow device time.
 - **Done when:** On a device of each level: the quota ends, and every app except the always-allowed ones shows the block screen within the agreed delay, in airplane mode too (FT-I13).
-- **Depends on:** FT-D02, FT-B17, FT-D11 · **Owner decision:** D-14, D-32. OQ-19, OQ-28 (no defaults).
+- **Depends on:** FT-D02, FT-B17, FT-D11 · **Owner decision:** D-14, D-32, D-47, D-40, D-55.
 
 #### FT-D04 — One-time time bonus
 - **Priority:** P2 · **Component:** server, parent PWA, android
@@ -538,9 +576,9 @@ The spec says it; the code does not do it yet.
 #### FT-D05 — Temporary permissions end on the device without a connection
 - **Priority:** P1 · **Component:** android, server
 - **Evidence:** AND §2, C10 [read]: app approvals with an end time end on the trusted clock, but app permissions, device settings and approvals have no other offline expiry, and the browser's time rules run only inside the browser. AND §3: the end of an approval while the app is open needs the accessibility service; without it the device waits for the next sync, 15 minutes or more. Spec 7.1.
-- **What to do:** List everything that has an end: a site or app approval with an end time, a bonus, the allowed hours, the daily quotas. Each is judged on the device against the trusted clock, for sites and for apps, at both levels, and closes what is open when it ends. What happens after a reboot with no connection is built only after OQ-28.
+- **What to do:** List everything that has an end: a site or app approval with an end time, a bonus, the allowed hours, the daily quotas. Each is judged on the device against the trusted clock, for sites and for apps, at both levels, and closes what is open when it ends. After a reboot with no connection the device follows its level (D-55). Full level: changing the date and time is always locked, not a switch of the parent, so the device clock is trusted; the parent sheet no longer offers that lock. Light level: approvals with an end time and bonuses count as ended until the next sync, and hours and quotas go on by a device clock that is not allowed to move backwards.
 - **Done when:** Unit tests with an injected clock for every kind. Device test offline (FT-I13).
-- **Depends on:** FT-B17, FT-B26, FT-D03 · **Owner decision:** D-32. OQ-28 (no default). OQ-10 item 1 (the "task" approval overlaps "approve temporarily"; the proposal is one mechanism).
+- **Depends on:** FT-B17, FT-B26, FT-D03 · **Owner decision:** D-32, D-55. D-39 removes the "task" approval (FT-C14), so "approve temporarily" is the one mechanism.
 
 #### FT-D06 — A parent's change reaches the device the moment it is online
 - **Priority:** P1 · **Component:** android, server
@@ -552,9 +590,9 @@ The spec says it; the code does not do it yet.
 #### FT-D07 — One decision order for an address, shared by server and device
 - **Priority:** P2 · **Component:** server, android
 - **Evidence:** DOC R4, R5 [read]: the documented order is false. The real one is in `lib/policy.php:526-605` (released, time, ads, block rule, content type, Google-search exception, allow rule, YouTube, categories, default), under a stale comment at `:507-518`. AND §2: the device mirrors it by hand (`A/Policy.kt:503-557`). AND §9: no parity test. Spec 7.2 lists the target order and says both sides run it from one shared set of test cases.
-- **What to do:** First lock today's behaviour in the shared fixture (FT-H13). After OQ-11, change both engines to the target order in one step. The server confirms the device's decisions and closes the page on disagreement, so the server must answer each device by the order of that device's app version until all are updated. Ask the spec chat where the YouTube step and the Google-search exception sit: the target list has no line for them.
+- **What to do:** First lock today's behaviour in the shared fixture (FT-H13). Then change both engines to the target order of spec 7.2, which now carries the owner's two answers (D-40), in one step. The server confirms the device's decisions and closes the page on disagreement, so the server must answer each device by the order of that device's app version until all are updated. Ask the spec chat where the YouTube step sits: the target list has no line for it. The Google-search exception is removed with FT-C16.
 - **Done when:** Both engines pass the same fixture. The order is written only in spec 7.2.
-- **Depends on:** FT-H13 · **Owner decision:** OQ-11 (two conflicts; defaults: a blocked content type beats an allowed site, and a temporary approval beats device time that has ended. The spec currently states the second the other way and will be corrected). OQ-10 item 8 for the Google-search step.
+- **Depends on:** FT-H13 · **Owner decision:** D-40 (a blocked content type beats an allowed site; a temporary approval that has not ended beats device time that has). D-39 removes the Google option and its step.
 
 #### FT-D08 — Judge blocked content types by the real response, not by the address ending
 - **Priority:** P2 · **Component:** android, server
@@ -580,9 +618,9 @@ The spec says it; the code does not do it yet.
 #### FT-D11 — Set-up ends in one of two defined levels
 - **Priority:** P1 · **Component:** android, server
 - **Evidence:** AND §1, §3 [read]: the set-up gate has five steps, all required (`A/Setup.kt:45-96`), and refuses entry to Migdalor until all exist; only the home screen checks it (`A/HomeActivity.kt:103`). "Home screen" and "Device Owner" are not steps, only reported bits (`HOME=64`, `OWNER=32`). AND D6, DOC R29: a dead "recommended" branch (`A/SetupActivity.kt:46,59,73`; the comment at `A/Setup.kt:16`). AND §3: even on a Device Owner phone, per-app time, the end of an approval while the app is open, blocking Settings and noticing a new app all need the accessibility service. Appendix A: "changed: what is required depends on the level". Spec §6.
-- **What to do:** One table in the code says what each level requires. Set-up ends when the device meets one of them, and the device reports its level. A lost required permission sends the device back to set-up from any Migdalor screen. The Light row of the table is completed only after OQ-17 and OQ-23; until then today's five steps stay. The spec's table lists only Device Owner for Full level: settle with the spec chat whether Full also requires the accessibility service, or whether those four functions get another mechanism.
+- **What to do:** One table in the code says what each level requires. Set-up ends when the device meets one of them, and the device reports its level. A lost required permission sends the device back to set-up from any Migdalor screen. The Light row: the accessibility service, device-admin, and Migdalor as the home screen, all required (D-45); Settings is blocked as a whole (D-50, FT-D29). The spec's table lists only Device Owner for Full level: settle with the spec chat whether Full also requires the accessibility service, or whether those four functions get another mechanism.
 - **Done when:** A device reports "Full" or "Light". A device that meets neither stays in set-up.
-- **Depends on:** — · **Owner decision:** D-6. OQ-17 (is the home-screen role required at Light level; no default). OQ-23 (no default).
+- **Depends on:** — · **Owner decision:** D-6, D-45, D-50.
 
 #### FT-D12 — The parent app shows only what each device can enforce
 - **Priority:** P1 · **Component:** server, parent PWA
@@ -603,14 +641,14 @@ The spec says it; the code does not do it yet.
 - **Evidence:** AND §3 [read]: Settings is never suspended (`A/Enforcer.kt:230`). It is blocked only through the accessibility service, and only if the parent chose to block it (DOC R17, `A/AppPolicy.kt:23`). The whole app is open for 3 minutes whenever Migdalor opened one settings screen (`A/AppPolicy.kt:30-33`, `:92-94`). Spec 9.1.
 - **What to do:** At Full level, block Settings for the child by default, and limit the pass to the screen Migdalor opened.
 - **Done when:** On a Full-level device the child cannot browse Settings. A set-up step that needs one screen still works.
-- **Depends on:** FT-D11 · **Owner decision:** spec 9.1. OQ-23 covers Light level and is not built here.
+- **Depends on:** FT-D11 · **Owner decision:** spec 9.1. Light level is FT-D29 (D-50).
 
 #### FT-D15 — A disconnected device locks on a "device disconnected" screen
 - **Priority:** P1 · **Component:** android, server
 - **Evidence:** DOC S28, 5.22 [read]. Re-read `A/HomeActivity.kt:608-617`: when the token is refused the app clears its store and returns to the pairing screen; it stays Device Owner unless it was released first. What the app guard and the device restrictions do with an empty store was not audited. SRV §1.1, §2.1 [read]: suspending an account and pausing a child both work by deleting the device tokens; the token path checks the account's status and never the child's own. Spec §5 and 14.1 describe a lock screen, and the example in OQ-27 reads as if it exists today. It does not. *(Update 2026-12-10: the spec and OQ-27 now say so; the lock screen is part (ג) of OQ-27.)*
 - **What to do:** Keep a "disconnected" state instead of clearing everything: a lock screen with pairing as the only action, blocking kept at both levels, Device Owner kept at Full level. The server tells the device, in a signed message, which case it is: disconnected (lock) or freed (deleted child, release).
 - **Done when:** Device test at both levels (FT-I12): after "disconnect" in the parent app, nothing opens but the lock screen and the always-allowed set, until the device is paired again.
-- **Depends on:** the first run of FT-I12 · **Owner decision:** spec §5. OQ-27 (what suspending an account and pausing a child do; today both disconnect the devices; no default). OQ-24 (the device of a deleted child; default: freed at once).
+- **Depends on:** the first run of FT-I12 · **Owner decision:** spec §5. **OQ-27 part ג is still open and has no default, so the lock screen is not built yet.** Decided meanwhile: suspending an account and freezing a child no longer disconnect anything (D-54; FT-D30, FT-D31), so this state is left for a device the parent disconnected. The device of a deleted child is freed at once (D-51).
 
 #### FT-D16 — Alerts in the parent app, with push for enforcement failures
 - **Priority:** P1 · **Component:** server, parent PWA
@@ -631,14 +669,14 @@ The spec says it; the code does not do it yet.
 - **Evidence:** DOC S22, §4.1 step 10 [read]: the stages exist (`lib/policy.php:406-427`, 7 and 3 days) and the parent app shows banners (`parent/app.js:190-197`), but no notification is sent. Spec 3.2, §12.
 - **What to do:** The scheduled job (FT-D22) sends a push when an account enters warning, every day in grace, and on release.
 - **Done when:** Test with a moved clock: each stage sends its push once; grace sends one a day.
-- **Depends on:** FT-D22 · **Owner decision:** D-18, D-17. OQ-13 (lengths; default 7 and 3 days, for a trial too).
+- **Depends on:** FT-D22 · **Owner decision:** D-18, D-17. D-42 (7 days of warning, 3 days of grace). OQ-31 (a trial too; default yes).
 
 #### FT-D19 — Notifications for a new app, a waiting update and a failed market install
 - **Priority:** P2 · **Component:** server, parent PWA, android
 - **Evidence:** DOC S22 [read]: none of these is sent. SRV §1.3: the device already reports its apps and its update state. Spec §12.
 - **What to do:** A push and an alert when a device reports an app it did not have before, approved or not; when a Migdalor update waits for an action on the device; when a market install failed (FT-D21).
 - **Done when:** Each of the three events produces one push and one alert line.
-- **Depends on:** FT-D16, FT-D20, FT-D21 · **Owner decision:** D-18. OQ-29 item 5 for the market failure. OQ-16 (a device silent for a day gets no push; shown on the card? default yes) is not built before the answer.
+- **Depends on:** FT-D16, FT-D20, FT-D21 · **Owner decision:** D-18. OQ-29 item 5 for the market failure. D-44: a device silent for a day gets no push and no line on the device card, so nothing is built for it.
 
 #### FT-D20 — An app installed without approval: blocked, parent notified, parent decides
 - **Priority:** P1 · **Component:** android, server, parent PWA
@@ -687,7 +725,7 @@ The spec says it; the code does not do it yet.
 - **Evidence:** SRV §1.1 [read]: a developer can be invited (`lib/accounts.php:381`), but developers cannot be listed or removed. Spec 14.3.
 - **What to do:** A list with "remove". The last developer cannot be removed.
 - **Done when:** An invited developer appears in the list and can be removed, and their session ends.
-- **Depends on:** — · **Owner decision:** OQ-29 item 3 (Assumed; if the owner says there is one developer only, this task is dropped).
+- **Depends on:** — · **Owner decision:** D-56 (confirmed: several developers, listed and removable).
 
 #### FT-D27 — Wi-Fi: the spec lists it as lockable, the code never allows locking it
 - **Priority:** P3 · **Component:** server, parent PWA, docs
@@ -695,6 +733,41 @@ The spec says it; the code does not do it yet.
 - **What to do:** Nothing in code until the owner chooses. Then either the spec line is corrected, or the lock is offered together with a guard against a device that can no longer be reached.
 - **Done when:** Spec and code say the same. *(Update 2026-12-10: spec §10 was corrected and now follows the 2026-10-20 rule. What remains is Q8, and recording the rule in the brief, FT-G05.)*
 - **Depends on:** — · **Owner decision:** NEEDS OWNER (Q8): on 2026-10-20 you ruled that Wi-Fi can never be locked, because a phone without a network can never be released remotely. The new spec lists Wi-Fi among the lockable settings. Does the 2026-10-20 rule stand?
+
+#### FT-D28 — The developer can suspend or delete a single child, from the console
+- **Priority:** P2 · **Component:** server, dev console
+- **Evidence:** SRV §5.2 [read]: only the old panel acts on a single child today (FT-A03 removes those actions, FT-C04 the panel). The console acts on whole accounts. The owner decided on 2026-12-10, against the recommendation, that the developer may suspend or delete a single child too (D-53, OQ-26).
+- **What to do:** In the account view of the console: "suspend" and "delete" next to each child, with an ownership check and a line in the operator's log. Delete is the soft delete of FT-D23, and the child's devices are freed at once (D-51). Suspend is built by the default of OQ-33: it is the freeze of FT-D31, only the developer lifts it, and the parent sees that it came from the developer. The console still shows names and numbers only (D-27, FT-D25). The old panel's other actions on a child (approve, activate, disconnect a device, reset a quota) are not rebuilt.
+- **Done when:** The developer freezes one child of a test account and the child's device blocks; the parent cannot release it; the developer can. A deleted child is restorable for 30 days. The answers of the console API carry no content of the family (FT-H02).
+- **Depends on:** FT-D23, FT-D25, FT-D31 · **Owner decision:** D-53, D-27. OQ-33 (default as above).
+
+#### FT-D29 — At Light level the Android Settings app is blocked as a whole, with a Wi-Fi screen inside Migdalor
+- **Priority:** P1 · **Component:** android
+- **Evidence:** AND B21, §3 [read]: at Light level only some class names of `com.android.settings` are guarded (`A/AppGuardService.kt:196-208`), and all of Settings is open for 3 minutes whenever Migdalor opened one settings screen (`A/AppPolicy.kt:30-33`, `:92-94`); FT-A07. The owner decided on 2026-12-10 to block Settings at Light level and to give the child a Wi-Fi screen (D-50, OQ-23).
+- **What to do:** At Light level the accessibility service bounces every screen of the Settings app, of any manufacturer, except a screen Migdalor itself opened and only for as long as it is in front. Add a small screen inside Migdalor that lists Wi-Fi networks and connects to one. What Android lets an app that is not Device Owner do here differs by version (from Android 10 an app cannot simply join a network): find out per supported version what is possible, and report to the spec chat before building if the screen cannot connect by itself.
+- **Done when:** Device test on every Light-level device of the matrix (FT-I08): the child cannot open any Settings screen, and can still join a new Wi-Fi network from Migdalor.
+- **Depends on:** FT-D11; FT-I08 for the check · **Owner decision:** D-50, D-45.
+
+#### FT-D30 — A suspended account keeps enforcing; its parents cannot change anything
+- **Priority:** P1 · **Component:** server, android, parent PWA
+- **Evidence:** SRV §1.1, §2.1 [read]: suspending an account deletes the device tokens and signs the parents out; each device then clears its store and returns to the pairing screen (`A/HomeActivity.kt:608-617`), and must be paired again when the suspension is lifted. The owner decided on 2026-12-10 that enforcement goes on and the parents do not change anything (D-54 א, OQ-27).
+- **What to do:** Suspension no longer deletes tokens. The device's token path answers a suspended account with the last permissions, unchanged; temporary permissions still end at their time on the device. Every action of the parent API that changes something is refused with one clear message. Lifting the suspension needs no pairing. Server first: the installed app treats a refused token as "disconnected", so the server must stop refusing before anything else changes.
+- **Done when:** Suspend a test account: its devices keep blocking and allowing as before, a parent's change is refused, and after lifting nothing needs to be paired (test over HTTP, and a device check in FT-I12).
+- **Depends on:** FT-E05 · **Owner decision:** D-54.
+
+#### FT-D31 — Freezing a child: everything blocked, nothing unpaired
+- **Priority:** P1 · **Component:** server, android, parent PWA
+- **Evidence:** SRV §1.1, §2.1 [read]: "pause" works by deleting the child's device tokens; the token path never checks the child's own status. Reactivating needs every device paired again. The owner decided on 2026-12-10 that pausing becomes a "freeze" without disconnecting (D-54 ב, OQ-27).
+- **What to do:** A frozen state on the child, carried in the payload and applied the moment the device is online (FT-D06). The device blocks every site and app and shows a "frozen" screen; it stays paired, and at Full level stays Device Owner. Releasing restores exactly the permissions that were in force. The address decision gets the step "the child is frozen" (spec 7.2). By the default of OQ-33, phone calls and messages stay open during a freeze. The parent app says "freeze" and "release", not "pause".
+- **Done when:** Device test at both levels: freeze, and nothing opens but the frozen screen (and calls and messages, by the default); release, and everything is as before, with no pairing.
+- **Depends on:** FT-D06, FT-E05, FT-E12 · **Owner decision:** D-54. OQ-33 (calls and messages during a freeze; default: open).
+
+#### FT-D32 — A parent invites another parent; up to 4 parents in an account
+- **Priority:** P2 · **Component:** server, parent PWA
+- **Evidence:** DOC S7 [read]: today only the developer adds a parent, from the console. `parents.status` is never anything but `active` (FT-F04). The owner decided on 2026-12-10 that an account has several parents, up to 4 (D-43, OQ-14).
+- **What to do:** A limit of 4 parents per account, enforced on every path that adds one, the console included. By the default of OQ-32: any parent of the account invites another by a link; the invited person signs in through the platform (D-33) and is linked to the account; any parent can remove another, never the last one; the developer can remove a parent from the console. An invitation has a status and an end time.
+- **Done when:** A parent invites a second parent, who signs in and sees the same children. A fifth parent is refused. The last parent cannot be removed.
+- **Depends on:** FT-D01 (the same platform mechanisms) · **Owner decision:** D-43. OQ-32 (default as above).
 
 ---
 
@@ -742,9 +815,9 @@ product? Until the owner answers, each deletion in this group is listed for appr
 #### FT-E06 — The phone preview in the console is configured with an empty key
 - **Priority:** P3 · **Component:** dev console
 - **Evidence:** SRV §4.4, §1.1 [read]: `dev/appetize.json` has an empty `publicKey`, and the panel shows only a hint. DOC §8: with a key, the real APK would be embedded at a third party (`dev/assets/app.js:622`).
-- **What to do:** Nothing until the owner answers. If dropped: delete the file, the panel and the README section. If kept: set a key and name the provider in the privacy page.
-- **Done when:** The panel works, or is gone.
-- **Depends on:** — · **Owner decision:** OQ-10 item 10 (no default; the recommendation is to drop it).
+- **What to do:** The owner dropped it (D-39). Delete the file, the panel and the README section.
+- **Done when:** The panel is gone.
+- **Depends on:** — · **Owner decision:** D-39, plus approval of the deletion (D-4).
 
 #### FT-E07 — Stale comments on the server
 - **Priority:** P3 · **Component:** server
@@ -821,23 +894,23 @@ deploy, and is first tested on a copy of an old database (FT-H07).
 #### FT-F03 — Drop the child columns of the old product
 - **Priority:** P2 · **Component:** server
 - **Evidence:** SRV §3.1, §3.4 [read]: `users.is_admin`, `email`, `note`, `expires_at` and `approved_at` belong to "a registered user approved by an admin". `username` and `password_hash` go with FT-C05. `platform_sub` on this table serves only old-panel admins.
-- **What to do:** Drop them after their code is gone. `expires_at` waits for OQ-13.
+- **What to do:** Drop them after their code is gone. `expires_at` is among them (D-42), after FT-A04.
 - **Data migration:** yes. Column drops, after a backup.
 - **Done when:** The child table holds: id, account, name, status, timestamps.
-- **Depends on:** FT-A04, FT-C04, FT-C05, FT-F01 · **Owner decision:** D-9, D-10, plus approval of the drop (D-4). OQ-13 for `expires_at` (proposed: removed).
+- **Depends on:** FT-A04, FT-C04, FT-C05, FT-F01 · **Owner decision:** D-9, D-10, plus approval of the drop (D-4). D-42 for `expires_at`.
 
 #### FT-F04 — Account and parent leftovers
 - **Priority:** P2 · **Component:** server
 - **Evidence:** SRV §3.4 [read]: `accounts.level_max` and `accounts.modules` (FT-C08). `accounts.approved_at` is written and never read. `parents.status` is never set to anything but `active`, and is checked in three places.
-- **What to do:** Drop the first three after FT-C08. Decide `parents.status` after OQ-14: several parents may need a real status; otherwise drop it and its checks.
+- **What to do:** Drop the first three after FT-C08. `parents.status` stays: an account has up to 4 parents (D-43), and an invited parent needs a real status (FT-D32). The password columns of `parents` and `developers` go with FT-C17.
 - **Data migration:** yes. Column drops.
 - **Done when:** Every column of `accounts` and `parents` is written and read somewhere.
-- **Depends on:** FT-C08, FT-F01 · **Owner decision:** D-12, plus approval (D-4). OQ-14, OQ-30.
+- **Depends on:** FT-C08, FT-F01 · **Owner decision:** D-12, D-43, D-57, plus approval (D-4).
 
 #### FT-F05 — Permission-table leftovers, and columns that are written but never read
 - **Priority:** P2 · **Component:** server
 - **Evidence:** SRV §3.1, §3.4 [read]: `policies.migrated_posture` and the `shorts_v2` marker (replaced by FT-F01). `rules.sort_order` has no editor. Written and never read: `access_requests.decided_by`, `push_subs.last_ok_at`, `tasks.created_by`. After their removals: `policies.offline_grace_h` and `offline_content` (FT-C10), `policies.mode` (FT-C11).
-- **What to do:** Drop the markers and the columns of removed settings. For each write-only column, either show it (who answered a request matters once there are several parents) or drop it. Do not touch `session_max_min`, `search_engine`, `chrome_managed`, `report_level`: they wait for OQ-19, OQ-10 and OQ-22.
+- **What to do:** Drop the markers and the columns of removed settings. For each write-only column, either show it (who answered a request matters once there are several parents) or drop it. Also drop `session_max_min` after FT-B15 (D-47) and `search_engine` after FT-C16 (D-39). `chrome_managed` and `report_level` stay (D-39, D-49).
 - **Data migration:** yes. Column drops; `mode` is converted first.
 - **Done when:** Every remaining column is written and read.
 - **Depends on:** FT-C10, FT-C11, FT-F01 · **Owner decision:** D-32, D-22, plus approval (D-4).
@@ -964,7 +1037,7 @@ deploy, and is first tested on a copy of an old database (FT-H07).
 - **Evidence:** DOC §1, O8–O11 [read]: it asks for an OAuth-style flow. What was built is the gate identity plus signed provisioning (`lib/platform.php`). Its line 43 says password sign-in "stays, always".
 - **What to do:** A banner that says what was built and that parent sign-in is D-33; or delete the file.
 - **Done when:** Nobody can mistake it for the design.
-- **Depends on:** — · **Owner decision:** D-33. OQ-30 (do not restate "the password stays"). Deleting needs approval (D-4).
+- **Depends on:** — · **Owner decision:** D-33, D-57 (the password does not stay). Deleting needs approval (D-4).
 
 #### FT-G09 — `app.json`: the description and the link labels
 - **Priority:** P2 · **Component:** server
@@ -1005,7 +1078,7 @@ before the fix.
 - **Evidence:** SRV §8 [read]: no test executes `parent/api.php`. The routing of its 57 actions, the `X-Migdalor` and `X-CSRF` headers, the "must change password" gate (`parent/api.php:151`), the change-history hook and the per-family isolation (`childOf`) are untested, "which is why" FT-B01 survived. Spec §16.
 - **What to do:** A test that starts PHP's built-in server, as `tests/api_contract.php` does, and calls every action: with no session, without the CSRF header, as a parent of another family, and with valid input. Cover both ways a parent is identified today (the platform identity and the Migdalor cookie), as long as both exist. The test compares its own list of actions with the `switch` in the source, the way `tests/gatepublic.php` does for the device API.
 - **Done when:** Every parent action is called at least once in each of the four ways. A call to a function that does not exist on any of these paths fails the run.
-- **Depends on:** — · **Owner decision:** spec §16. OQ-30 decides whether the cookie path stays.
+- **Depends on:** — · **Owner decision:** spec §16. D-57: the password path goes (FT-C17); until it is deleted the test covers both.
 
 #### FT-H02 — Tests that call the console API over HTTP, with a check of what it returns
 - **Priority:** P2 · **Component:** server
@@ -1059,9 +1132,9 @@ before the fix.
 #### FT-H09 — Unit tests for applying device restrictions and for the set-up steps
 - **Priority:** P2 · **Component:** android
 - **Evidence:** AND §9 [read]: no test for `Enforcer` (the block list, the order of suspend and hide, release and hand-back, the install window), for `EnforceReport`, for `Setup` (steps and permission bits), or for `OfflinePolicy.apply` (accepting a code, partial codes).
-- **What to do:** Separate the decisions (which apps to suspend or hide, which restrictions to set, what to report, which level the device is at) from the Android calls, and test the decisions on the JVM. `OfflinePolicy` is tested only if the offline code stays.
+- **What to do:** Separate the decisions (which apps to suspend or hide, which restrictions to set, what to report, which level the device is at) from the Android calls, and test the decisions on the JVM. `OfflinePolicy` is not tested: the offline code is removed (FT-C15).
 - **Done when:** The block list, the report and the level decision have table tests.
-- **Depends on:** FT-D11 · **Owner decision:** OQ-10 item 5 for the offline code.
+- **Depends on:** FT-D11 · **Owner decision:** D-39 for the offline code.
 
 #### FT-H10 — Unit tests for storing and applying permissions on the device
 - **Priority:** P1 · **Component:** android
@@ -1238,7 +1311,32 @@ and its result is written into the device matrix (FT-G06). A failed check become
 | D-30 the install helper stays | FT-D21, FT-I07, FT-G04 |
 | D-31 no payments | No task. Nothing in the code handles payments. |
 | D-32 permanent and temporary permissions | FT-C10, FT-D04, FT-D05, FT-D06, FT-B17, FT-B22, FT-F05, FT-I13 |
-| D-33 parents sign in through the platform | FT-D01, FT-A02, FT-G08. What it leaves open is OQ-30: FT-B12, FT-F04, FT-H01. |
+| D-33 parents sign in through the platform | FT-D01, FT-A02, FT-G08, and D-57 below |
+| D-34 the test: blocking, and verification the parent sees | No single task. Every slice is measured against it. |
+| D-35 what bothers the owner: device set-up, the parent app, unclear device state | Orders the work (spec §19): FT-D11, FT-D13, FT-I02, FT-I03; FT-D12, FT-D16; FT-B05, FT-D15 |
+| D-36 iOS and VPN, later | No task |
+| D-37 the rules first, `restricted` not switched on | Slices A and B (`slices.md`); FT-G02 |
+| D-38 of the old product, only what the spec describes stays | Groups C, E and F as they are |
+| D-39 extras: six stay, four go | Go: FT-C14, FT-C15, FT-C16, FT-E06. Stay: FT-B01, FT-B03, FT-B07, FT-B28, FT-D12, FT-G10, FT-I05, FT-I11 |
+| D-40 the two conflicts in the decision order | FT-D07, FT-D08, FT-D03, FT-H13 |
+| D-41 trial: 3 children, 5 devices | FT-D01 |
+| D-42 7 and 3 days; expiry on the account only | FT-D18, FT-A04, FT-F03 |
+| D-43 up to 4 parents | FT-D32, FT-F04 |
+| D-44 no "has not connected" line on the device card | Nothing to build (FT-D19) |
+| D-45 Light level requires the home screen | FT-D11, FT-A07, FT-I08 |
+| D-46 Device Owner is given up only when the parent deletes | FT-I09 |
+| D-47 always open: calls, messages, the parent's list; no session rule | FT-D02, FT-D03, FT-B15, FT-F05 |
+| D-48 the owner's own trial on a device was unstable | FT-I01, FT-I14, FT-G06; model and version still open (OQ-20, Q11) |
+| D-49 report level per child stays | FT-F05 |
+| D-50 Settings blocked at Light level, with a Wi-Fi screen | FT-D29, FT-A07, FT-D11, FT-I08 |
+| D-51 the device of a deleted child is freed at once | FT-D23, FT-D24, FT-D28, FT-I12 |
+| D-52 change history kept 90 days | FT-D22 |
+| D-53 the developer may suspend or delete a single child | FT-D28, FT-A03, FT-C04 |
+| D-54 a suspended account keeps enforcing; a child is frozen, not disconnected | FT-D30, FT-D31, FT-D15, FT-E05, FT-I12 |
+| D-55 after a reboot offline: by level | FT-D05, FT-B17, FT-D03, FT-I13 |
+| D-56 the seven assumptions are confirmed | FT-D01, FT-D24, FT-D26, FT-B20, FT-D19, FT-D21, FT-I07, FT-B13, FT-G06, FT-I01 |
+| D-57 no Migdalor password, for anyone | FT-C17, FT-B12, FT-F04, FT-G08, FT-H01 |
+| D-58 to D-60 a child's Windows computer | No task here. Its own spec series; built after Android is stable. |
 
 ### 4.2 Spec Appendix A: every row that is Removed, Changed, Moved or New
 
@@ -1246,7 +1344,7 @@ and its result is written into the device matrix (FT-G06). A failed check become
 |---|---|---|
 | Console: per-account enforcement level and modules | Removed | FT-C07, FT-C08, FT-F04 |
 | Console: account status `pending` | Removed | FT-C13 |
-| Console: listing and removing developers | Added (Assumed) | FT-D26 |
+| Console: listing and removing developers | Added (D-56) | FT-D26 |
 | Console: parent self-signup with trial | New | FT-D01 |
 | Console and parent app: close an account | New | FT-D24 |
 | Console: global domain catalog; market stock; errors and traces | New, moved from the old panel | FT-C01, FT-C02, FT-C03 |
@@ -1284,21 +1382,22 @@ and its result is written into the device matrix (FT-G06). A failed check become
 | Server: keys in the database | Changed | FT-A08 |
 | Server: server move without a signature | Changed | FT-A06 |
 
-**Rows marked Open.** No task removes or rebuilds any of them. Where a task touches one, it only fixes a fault
-or waits:
+**Rows that were marked Open in the first edition.** The owner answered on 2026-12-10, and Appendix A now gives
+each a target:
 
-- Suspend an account; pause a child (OQ-27): FT-D15 names them; FT-E05 moves code without changing behaviour.
-- Add, reset, remove or invite a parent (OQ-14, OQ-30): no task.
-- Migdalor's own e-mail and password sign-in (OQ-30): FT-B12 waits; FT-H01 tests both ways in.
-- Maximum continuous session (OQ-19): FT-B15 waits; FT-F05 leaves the column.
-- Search engine choice, managed Chrome and the "browsers" screen (OQ-10): untouched.
-- Offline code (OQ-10): FT-C10 leaves it; FT-B22, FT-B26 and FT-H09 fix or test it only if it stays.
-- Report level per child (OQ-22): untouched.
-- Simulator, self-test, change history, "task" approval (OQ-10): FT-B01 and FT-B07 fix one fault each; FT-B03 writes to the history only if it stays; FT-D05 names the overlap of "task" with "approve temporarily".
-- YouTube "learn" mode and the browser extras (OQ-10): FT-B28 waits; FT-I05 and FT-I11 check them only if they stay.
-- Phone preview in the console (OQ-10): FT-E06 waits.
-- Home screen required at Light level (OQ-17): FT-D11 waits.
-- Legacy per-child expiry (OQ-13): FT-A04 fixes the inconsistency; FT-F03 drops the column only after the answer.
+- Suspend an account; pause a child: Changed (D-54). FT-D30, FT-D31; FT-E05 moves code without changing behaviour. What a disconnected device shows is still open (OQ-27 part ג): FT-D15 waits.
+- Add and remove a parent; invite a parent: Kept, up to 4 (D-43). FT-D32; who invites and removes is OQ-32.
+- Migdalor's own e-mail and password sign-in, and "reset a parent's password": Removed (D-57). FT-C17, FT-B12; FT-H01 tests both ways in until then.
+- Maximum continuous session: Removed (D-47). FT-B15; FT-F05 drops the column.
+- Search engine choice: Removed (D-39). FT-C16. Managed Chrome and the "browsers" screen: Kept (D-39); FT-D12.
+- Offline code: Removed (D-39). FT-C15.
+- Report level per child: Kept (D-49).
+- Simulator, self-test, change history: Kept (D-39). FT-B01 and FT-B07 fix one fault each; FT-B03 writes to the history; FT-D22 keeps it 90 days (D-52). "Task" approval: Removed (D-39). FT-C14.
+- YouTube "learn" mode and the browser extras: Kept (D-39). FT-B28, FT-G10; FT-I05 and FT-I11 check them.
+- Phone preview in the console: Removed (D-39). FT-E06.
+- Home screen at Light level: required (D-45). FT-D11.
+- Legacy per-child expiry: Removed (D-42). FT-A04, then FT-F03.
+- New rows of Appendix A: suspend or delete a single child from the console (D-53), FT-D28; Settings blocked as a whole at Light level, with a Wi-Fi screen (D-50), FT-D29; the date and time lock always on at Full level (D-55), FT-D05; the frozen state, FT-D31.
 
 ### 4.3 Where each audit list went
 
@@ -1314,6 +1413,10 @@ Places where the spec, the open questions and the code do not say the same thing
 `spec.md` and `open-questions.md` in the commit that added this report: point 1 became part (ג) of OQ-27;
 point 2 now follows the owner's rule, so Q8 only asks whether he wants to change it; point 8 is a note in
 OQ-18. Point 5 is noted in spec 7.2 and still needs its place in the order. Points 6, 7, 9, 10 and 11 are open.
+*(Later the same day, after the owner's answers: in point 5 the Google-search exception goes with the Google
+option, D-39 and FT-C16; the YouTube step still needs its place. Point 8: the owner chose to keep Device Owner
+until the parent deletes, D-46; FT-I09 still has to show whether Android allows it. Point 11: the owner chose to
+take `docs` and `tests` out of the deploy now, done by the platform chat.)*
 
 1. **"Device disconnected" screen.** Spec §5 and 14.1 describe it with no mark, which by the spec's own rule means "exists today", and the example in OQ-27 says devices lock on it today. The code returns to the pairing screen and clears its store (FT-D15).
 2. **Wi-Fi.** Spec §10 lists it as lockable. The code records an owner decision of 2026-10-20 that it is never locked (FT-D27, Q8). That decision and the one on mobile data (2026-10-22) are in no brief (FT-G05).
@@ -1345,39 +1448,55 @@ Nobody has asked these yet. Each blocks the task named with it.
 10. **Q10 (FT-F09).** The app's hidden technical id is still `com.mbeplus.guardedbrowser`, from the old product. Keep it for good, or rename it now, while only your family's phones would have to be set up again? Nobody sees it except in Android's app details. With no answer: it stays.
 11. **Q11 (FT-I01 and all of group I).** Which phones (model and Android version) are available for the device checks, and will you run them yourself from a checklist? Fourteen tasks need a real phone, and no chat has one. With no answer: the checks wait, and with them the opening of Migdalor to another family (spec §19, step 7).
 
-### 5.2 Questions already in `open-questions.md` that tasks here wait for
+### 5.2 The questions of `open-questions.md`, after the owner's answers of 2026-12-10
+
+Still open:
 
 | Question | Default if the owner does not answer | Tasks that wait or depend |
 |---|---|---|
-| OQ-05 switch on `restricted` | Not switched on | FT-D01 |
-| OQ-10 ten extras that were built without a spec | None: nothing is specified, nothing is deleted | FT-B01, FT-B03, FT-B07, FT-B22, FT-B26, FT-B28, FT-C10, FT-D05, FT-D07, FT-D10, FT-D12, FT-E06, FT-F05, FT-G01, FT-G10, FT-H09, FT-I05, FT-I11 |
-| OQ-11 two conflicts in the decision order | (a) a blocked content type wins; (b) a temporary approval wins | FT-D02, FT-D07, FT-D08, FT-H13 |
-| OQ-12 what sign-up requires; trial quotas | E-mail verification; 3 children, 5 devices | FT-D01 |
-| OQ-13 warning and grace; expiry per child | 7 and 3 days, for a trial too; no expiry per child | FT-A04, FT-D01, FT-D18, FT-F03 |
-| OQ-14 more than one parent | Yes; any parent invites; up to 4 | FT-F04 |
-| OQ-16 a silent device on the device card | Yes, on the card only | FT-D19 |
-| OQ-17 must Migdalor be the home screen at Light level | None | FT-A07, FT-D11, FT-I08 |
-| OQ-18 Device Owner after release | Kept until the parent deletes the children | FT-I09 |
-| OQ-19 what stays open when device time is over; the session rule | None | FT-B15, FT-D02, FT-D03, FT-F05 |
-| OQ-20 what was verified on a real phone | Nothing | FT-G01, FT-G06, FT-I01 |
-| OQ-22 report level per child | Kept | FT-F05 |
-| OQ-23 block Android Settings at Light level | None | FT-A07, FT-D11, FT-D14, FT-I08 |
-| OQ-24 the phone of a deleted child | Freed at once | FT-D15, FT-D23, FT-D24, FT-I12 |
-| OQ-25 how long the change history is kept | 90 days | FT-D22 |
-| OQ-26 the developer's authority over one child | Whole accounts only | FT-A03, FT-C04 |
-| OQ-27 suspending an account; pausing a child | None | FT-D15, FT-E05, FT-I12 |
-| OQ-28 the phone's clock after a reboot with no connection | None | FT-B17, FT-D03, FT-D05, FT-I13 |
-| OQ-29 seven assumptions | They stay in the spec, marked, until confirmed | Item 1 FT-D01 · item 2 FT-D24 · item 3 FT-D26 · item 4 FT-B20 · item 5 FT-D19, FT-D21, FT-I07 · item 6 FT-B13 · item 7 FT-G06, FT-I01 |
-| OQ-30 Migdalor's own password sign-in | Nothing is deleted | FT-B12, FT-F04, FT-G08, FT-H01 |
+| OQ-12, in part: an e-mail verification by Migdalor itself at sign-up | Yes | FT-D01 |
+| OQ-20, in part: model and Android version of the device the owner tried | Nothing counts as verified | FT-G01, FT-G06, FT-I01 (with Q11) |
+| OQ-27, part ג: what a disconnected device shows | None | FT-D15, FT-I12 |
+| OQ-31 a trial that ends goes through warning and grace | Yes | FT-D01, FT-D18 |
+| OQ-32 who invites another parent, and who removes one | Any parent invites; any parent removes another, never the last; the developer too | FT-D32 |
+| OQ-33 the freeze: the developer's suspension of a child; calls and messages | The same freeze, lifted only by the developer; calls and messages stay open | FT-D28, FT-D31 |
 
-The questions with no default (OQ-10, 17, 19, 23, 27, 28) hold back the largest tasks: device time (FT-D02,
-FT-D03), the two levels (FT-D11), offline expiry (FT-D05) and the disconnected state (FT-D15).
+Answered. A task line that still names one of these is read with the decision:
 
-### 5.3 Open questions whose answer will add tasks that are not written yet
+| Question | Decision | What it does to the tasks |
+|---|---|---|
+| OQ-02, OQ-03, OQ-09 | D-34, D-35, D-38 | No task changes. D-35 orders the work (spec §19). |
+| OQ-04 iOS, VPN | D-36: later | No task |
+| OQ-05 `restricted` | D-37: not switched on; the rules first | FT-D01 is not contradicted |
+| OQ-10 ten extras | D-39: items 2, 3, 4, 6, 7, 9 stay; items 1, 5, 8, 10 go | New FT-C14, FT-C15, FT-C16; FT-E06 unblocked. FT-B22, FT-B26, FT-H09 no longer fix or test the offline code. FT-B28, FT-D12, FT-G10, FT-I05, FT-I11 no longer wait. FT-F05 drops `search_engine`. |
+| OQ-11 two conflicts | D-40: (a) a blocked content type wins; (b) a temporary approval wins | FT-D07, FT-D08, FT-D02, FT-D03, FT-H13 |
+| OQ-12 trial quotas | D-41: 3 children, 5 devices | FT-D01 |
+| OQ-13 warning, grace, expiry per child | D-42: 7 and 3 days; account only | FT-D18; FT-A04; FT-F03 unblocked |
+| OQ-14 more than one parent | D-43: up to 4 | New FT-D32; FT-F04 keeps `parents.status` |
+| OQ-16 a silent device on the card | D-44: not shown | Nothing built in FT-D19 |
+| OQ-17 home screen at Light level | D-45: required | FT-D11 unblocked; FT-A07, FT-I08 |
+| OQ-18 Device Owner after release | D-46: kept until the parent deletes | FT-I09 |
+| OQ-19 what stays open; the session rule | D-47: calls, messages, the parent's list; the rule goes | FT-D02, FT-D03 unblocked; FT-B15 removes the rule; FT-F05 |
+| OQ-20 what was verified (in part) | D-48: tried on one device, unstable | FT-I01, FT-I14 |
+| OQ-22 report level | D-49: kept | FT-F05 |
+| OQ-23 Settings at Light level | D-50: blocked, with a Wi-Fi screen | New FT-D29; FT-A07, FT-D11, FT-D14, FT-I08 |
+| OQ-24 the phone of a deleted child | D-51: freed at once | FT-D23, FT-D24, FT-D28, FT-I12 |
+| OQ-25 change history | D-52: 90 days | FT-D22 |
+| OQ-26 authority over one child | D-53: suspend or delete, against the recommendation | New FT-D28; FT-A03, FT-C04 |
+| OQ-27 parts א and ב | D-54: a suspended account keeps enforcing; a child is frozen | New FT-D30, FT-D31; FT-D15, FT-E05, FT-I12 |
+| OQ-28 the clock after a reboot offline | D-55: by level | FT-D05 unblocked; FT-B17, FT-D03, FT-I13 |
+| OQ-29 seven assumptions | D-56: all confirmed | Item 1 FT-D01 · item 2 FT-D24 · item 3 FT-D26 · item 4 FT-B20 (step 2 unblocked) · item 5 FT-D19, FT-D21, FT-I07 · item 6 FT-B13 · item 7 FT-G06, FT-I01 |
+| OQ-30 Migdalor's own password sign-in | D-57: removed for everyone | New FT-C17; FT-B12, FT-F04, FT-G08, FT-H01 |
 
-- **OQ-04**: a child device on iOS, and filtering the whole device through a VPN. Nothing is built for either.
-- **OQ-14**: if several parents are confirmed, "a parent invites another parent" has to be built. Today only the developer adds a parent (DOC S7).
-- **OQ-27**: whatever suspension and pausing become, they need their own tasks on the server and in the app.
-- **OQ-10**: every extra the owner drops becomes a removal task in group C, with its own "move first". Every extra the owner keeps has to be written into the spec, and then checked against the code like the rest.
-- **OQ-02, OQ-03, OQ-09** (what matters most, what bothers you today, what of the old product is no longer wanted): no task waits for them, but the answers can reorder this report.
+Only OQ-27 part ג has no default; it holds back the disconnected state (FT-D15). Device time (FT-D02, FT-D03),
+the two levels (FT-D11) and offline expiry (FT-D05) no longer wait for an answer in this file; FT-D02 still
+waits for Q4.
 
+### 5.3 What the answers added, and what is still not written
+
+- Written after the answers: FT-C14 to FT-C17 (the four extras that go, and the password sign-in), FT-D28 to FT-D32 (a single child in the console, Settings at Light level, suspension, freeze, several parents).
+- **The six extras that stay (D-39)** are now in the spec. The change history, the simulator, the self-test, managed Chrome and the browser extras have not been checked against the code line by line; "learn" mode has no description at all. FT-G10 lists them, and each is checked before its slice.
+- **D-36**: a child device on iOS, and filtering the whole device through a VPN, are deferred. Nothing is built for either.
+- **D-58 to D-60**: a child's Windows computer. No task here; it has a spec series of its own.
+- **OQ-27 part ג**: when it is answered, FT-D15 is rewritten.
+- **D-35 and D-48** (what bothers the owner; his unstable trial on a device) can reorder this report: set-up (FT-D11, FT-D13), the parent app, and device state come first inside each step of spec §19.
