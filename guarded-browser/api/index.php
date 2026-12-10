@@ -24,6 +24,7 @@ require_once __DIR__ . '/../lib/search.php';
 require_once __DIR__ . '/../lib/appcontrol.php';
 require_once __DIR__ . '/../lib/signing.php';
 require_once __DIR__ . '/../lib/devicesettings.php';
+require_once __DIR__ . '/../lib/daily.php';
 require_once __DIR__ . '/../lib/heartbeat.php';
 require_once __DIR__ . '/../lib/enforce.php';
 require_once __DIR__ . '/../lib/apprequests.php';
@@ -373,18 +374,21 @@ try {
     }
 
     /* ── רישום אבחון מהמכשיר ────────────────────────────────────
-     * נשמרים 30 האחרונים בלבד: זהו מאגר אבחון, לא יומן קבוע.
+     * נשמרות N האחרונות לכל מכשיר בלבד: זהו מאגר אבחון, לא יומן קבוע.
      */
     if ($do === 'trace') {
         $user = requireUser();
         $body = mb_substr((string) (body()['body'] ?? ''), 0, 60000);
         if (trim($body) === '') bad('רישום ריק', 'empty');
 
-        q('INSERT INTO traces (user_id, at, label, device, sdk, body) VALUES (?,?,?,?,?,?)',
+        $devRow = (int) $user['device_row_id'];
+        q('INSERT INTO traces (user_id, at, label, device, sdk, body, device_id) VALUES (?,?,?,?,?,?,?)',
           [(int) $user['id'], nowIso(), mb_substr(field('label'), 0, 40),
-           mb_substr(field('device'), 0, 80), (int) (body()['sdk'] ?? 0), $body]);
+           mb_substr(field('device'), 0, 80), (int) (body()['sdk'] ?? 0), $body, $devRow]);
 
-        q('DELETE FROM traces WHERE id NOT IN (SELECT id FROM traces ORDER BY id DESC LIMIT 30)');
+        // ‏N האחרונות של המכשיר הזה (FT-B09): מכשיר אחד לא דוחק עקבות של אחרים. ‏N — lib/daily.php.
+        q('DELETE FROM traces WHERE device_id = ? AND id NOT IN (SELECT id FROM traces WHERE device_id = ? ORDER BY id DESC LIMIT ?)',
+          [$devRow, $devRow, DAILY_TRACES_PER_DEVICE]);
         out(['ok' => true]);
     }
 

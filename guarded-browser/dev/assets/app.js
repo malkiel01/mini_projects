@@ -161,6 +161,7 @@ function route() {
     $('#v-accounts').hidden = tab !== 'accounts';
     $('#v-system').hidden = tab !== 'system';
     tab === 'system' ? loadSystem() : loadAccounts();
+    loadDaily();
 }
 window.addEventListener('hashchange', () => { if (state.me) route(); });
 
@@ -502,6 +503,48 @@ async function loadSystem() {
     renderInviteAll();
     renderDevInvite();
     loadLeftovers();
+}
+
+/* ── ניקוי יומי (פרוסה ד', FT-D22): מספרים ושמות צעדים בלבד. אין כפתור שמריץ ── */
+
+const DAILY_CHIP = { gray: '', green: 'ok', orange: 'warn', red: 'bad' };
+const DAILY_STATE = { done: 'הושלם', partial: 'נשאר מה למחוק', not_run: 'לא רץ', failed: 'נכשל' };
+
+/** הכרטיס, והנקודה האדומה על הלשונית "מערכת" — נטען בכל מעבר לשונית, כדי שרואים בלי לפתוח. */
+async function loadDaily() {
+    let d;
+    try { d = (await call('daily_status', {})).daily; } catch { return; }
+    const tab = document.querySelector('.tabs a[data-tab="system"]');
+    tab?.querySelector('.daily-dot')?.remove();
+    if (tab && d.state === 'red') tab.append(el('span', { class: 'daily-dot', ariaHidden: 'true',
+        style: 'display:inline-block;inline-size:8px;block-size:8px;border-radius:50%;background:var(--danger);margin-inline-start:6px' }));
+    const box = $('#sys-daily');
+    if (!box) return;
+    const kids = [
+        el('p', {}, [el('span', { class: `chip ${DAILY_CHIP[d.state] || ''}`, text: d.text })]),
+        el('p', { class: 'hint', text: `רץ פעם ביום ב-${d.run_at} שעון ישראל (02:30 בשבועות שסביב החלפות השעון).` }),
+    ];
+    const steps = (d.last && d.last.steps) || [];
+    const shown = d.state === 'orange' ? steps.filter(s => s.state !== 'done') : steps;
+    if (shown.length && d.state !== 'gray') {
+        kids.push(el('ul', { class: 'list' }, shown.map(s => el('li', { class: 'card static' }, [el('div', { class: 'body' }, [
+            el('div', { class: 'l1' }, [el('span', { text: s.label }), el('span', { class: 't', text: `נמחקו ${s.deleted}` })]),
+            el('div', { class: 'l2', text: DAILY_STATE[s.state] || s.state }),
+        ])]))));
+    }
+    const btn = el('button', { type: 'button', class: 'btn', text: '🔍 מה יימחק בריצה הבאה' });
+    const preview = el('div');
+    btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+            const r = await call('daily_preview', {});
+            preview.replaceChildren(el('dl', { class: 'cells' }, r.steps.map(s =>
+                el('div', {}, [el('dt', { text: s.label }), el('dd', { text: String(s.count) })]))));
+        } catch (x) { toast(x.message, true); }
+        btn.disabled = false;
+    });
+    kids.push(btn, preview);
+    box.replaceChildren(...kids);
 }
 
 /** שאריות ההרשמה הפתוחה (FT-A01): רשימה לבעלים, קריאה בלבד. המחיקה — שלב 2, רק לפי אישורו. */
