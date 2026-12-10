@@ -16,6 +16,7 @@ require_once __DIR__ . '/../lib/json.php';
 require_once __DIR__ . '/../lib/search.php';
 require_once __DIR__ . '/../lib/appversion.php';
 require_once __DIR__ . '/../lib/signing.php';
+require_once __DIR__ . '/../lib/registerleftovers.php';
 
 jsonHeaders();
 
@@ -175,6 +176,10 @@ try {
         case 'system':
             out(['ok' => true, 'system' => systemOverview()
                 + ['search' => searchStatus(), 'provision' => provisionConfig(), 'sign_pubkey' => signingPublicKey()]]);
+
+        /* ── שאריות ההרשמה הפתוחה (פרוסה ג', FT-A01): קריאה בלבד, בלי מחיקה ── */
+        case 'register_leftovers':
+            out(['ok' => true] + registerLeftovers());
 
         /* ── חיפוש (שלב 8): מפתח Brave, וסריקה עכשיו ── */
         case 'brave_key':
