@@ -30,6 +30,8 @@ $actions = array_unique($m[1]);
 sort($actions);
 check('נמצאו פעולות מכשיר בקוד', count($actions) > 10, true);
 check('כל פעולה של המכשיר — ציבורית בשער', array_values(array_diff($actions, $public)), []);
+check('register — לא ב-"public" (FT-A01)', in_array('register', $public, true), false);
+check('register — לא בין הפעולות בקוד (FT-A01)', in_array('register', $actions, true), false);
 
 // והאפליקציה קוראת רק לפעולות שקיימות בשרת (Api.kt).
 preg_match_all('/call\("([a-z_]+)"/', (string) file_get_contents(__DIR__ . '/../android/app/src/main/java/com/mbeplus/guardedbrowser/Api.kt'), $k);
