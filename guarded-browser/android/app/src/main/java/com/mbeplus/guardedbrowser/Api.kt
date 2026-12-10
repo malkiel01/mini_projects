@@ -161,13 +161,6 @@ object Api {
         }
     }
 
-    fun register(username: String, password: String, name: String, email: String,
-                 cb: (Result) -> Unit) =
-        call("register", JSONObject().apply {
-            put("username", username); put("password", password)
-            put("name", name); put("email", email)
-        }, cb = cb)
-
     fun login(username: String, password: String, deviceName: String, deviceId: String,
               cb: (Result) -> Unit) =
         call("login", JSONObject().apply {

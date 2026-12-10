@@ -501,6 +501,38 @@ async function loadSystem() {
     renderSignKey(s.sign_pubkey);
     renderInviteAll();
     renderDevInvite();
+    loadLeftovers();
+}
+
+/** שאריות ההרשמה הפתוחה (FT-A01): רשימה לבעלים, קריאה בלבד. המחיקה — שלב 2, רק לפי אישורו. */
+async function loadLeftovers() {
+    const box = $('#sys-leftovers');
+    if (!box) return;
+    let r;
+    try { r = await call('register_leftovers', {}); } catch (e) { box.replaceChildren(el('p', { class: 'hint', text: e.message })); return; }
+    const line = x => `${x.id}\t${x.username}\t${x.name || '—'}\t${x.email || '—'}\t${(x.created_at || '').slice(0, 10)}`;
+    const row = x => el('li', { class: 'card static' }, [el('div', { class: 'body' }, [
+        el('div', { class: 'l1' }, [el('span', { text: `#${x.id} · ${x.name || x.username}` }), el('span', { class: 't', text: fmtDate(x.created_at) })]),
+        el('div', { class: 'l2', text: `${x.username} · ${x.email || 'בלי דוא"ל'} · ${x.account || '—'} · ${x.devices} מכשירים · ${x.status}` }),
+    ])]);
+    const kids = [el('p', { class: 'hint', text: 'ילדים במצב "ממתין" בלי מכשיר — נוצרו בהרשמה הפתוחה, שנסגרה. כאן רק רואים; מוחקים רק אחרי אישור, בעדכון נפרד.' }),
+        el('p', { text: `מועמדים: ${r.candidates.length}` })];
+    if (!r.candidates.length && !r.info.length) {
+        kids.push(el('p', { class: 'empty', text: 'אין שורות כאלה' }));
+    } else {
+        kids.push(el('ul', { class: 'list' }, r.candidates.length ? r.candidates.map(row) : [el('li', { class: 'empty', text: 'אין שורות כאלה' })]));
+        if (r.candidates.length) {
+            const copy = el('button', { type: 'button', class: 'btn', text: '📋 העתקת הרשימה' });
+            copy.addEventListener('click', async () => {
+                try { await navigator.clipboard.writeText(r.candidates.map(line).join('\n')); toast('הועתק'); } catch { toast('ההעתקה נכשלה', true); }
+            });
+            kids.push(copy);
+        }
+        if (r.info.length) kids.push(el('h3', { class: 'sec-title', text: 'לידיעה בלבד' }),
+            el('p', { class: 'hint', text: 'ממתין עם מכשיר, או נרשם בהרשמה הפתוחה והופעל מאז (לפי היומן, שעלול להיות חלקי). לא יימחקו בשלב הזה.' }),
+            el('ul', { class: 'list' }, r.info.map(row)));
+    }
+    box.replaceChildren(...kids);
 }
 
 /** הזמנת מפתח נוסף: המייל נשמר, והחשבון מתקשר בכניסה הראשונה דרך הפלטפורמה (מייל מאומת בלבד). */
