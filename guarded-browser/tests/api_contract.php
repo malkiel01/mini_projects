@@ -152,7 +152,7 @@ $c0 = $counts();
 [$c, $j] = devApi('daily_status', "mg_dev=$dTok", $dCsrf);
 check('daily_status למפתח — אפור, "עוד לא רץ"', [$c, $j['daily']['state'] ?? null, $j['daily']['text'] ?? null], [200, 'gray', 'עוד לא רץ']);
 [$c, $j] = devApi('daily_preview', "mg_dev=$dTok", $dCsrf);
-check('daily_preview למפתח — מספר לכל אחד מ-11 הצעדים', [$c, count($j['steps'] ?? []), count(array_filter($j['steps'] ?? [], fn($s) => is_int($s['count'])))], [200, 11, 11]);
+check('daily_preview למפתח — מספר לכל אחד מ-15 הצעדים', [$c, count($j['steps'] ?? []), count(array_filter($j['steps'] ?? [], fn($s) => is_int($s['count'])))], [200, 15, 15]);
 check('ההצצה לא שינתה את הטבלאות', $counts(), $c0);
 [$c, $j] = devApi('daily_run', "mg_dev=$dTok", $dCsrf);
 check('אין פעולה שמריצה את הניקוי מהדפדפן', $c, 404);

@@ -249,6 +249,17 @@ function migrate(PDO $pdo): void {
     }
     $pdo->exec("CREATE INDEX IF NOT EXISTS idx_traces_device ON traces(device_id, id)");
     $pdo->exec("CREATE INDEX IF NOT EXISTS idx_audit_at ON audit(at)");
+    // צעד 14: מאז מתי לילד אין אף מכשיר מצומד ('' = יש מכשיר, או שהריצה עוד לא ראתה). הריצה היומית מנהלת אותה.
+    if (!in_array('no_device_since', $columns('users'), true)) {
+        $pdo->exec("ALTER TABLE users ADD COLUMN no_device_since TEXT NOT NULL DEFAULT ''");
+    }
+    // צעד 15: שימוש אחרון בשני המאגרים המשותפים. שורות קיימות — רגע ההעברה (אי אפשר לדעת מתי השתמשו בהן).
+    foreach (['video_owner', 'search_pages'] as $t) {
+        if (!in_array('used_at', $columns($t), true)) {
+            $pdo->exec("ALTER TABLE $t ADD COLUMN used_at TEXT NOT NULL DEFAULT ''");
+            $pdo->prepare("UPDATE $t SET used_at = ?")->execute([nowIso()]);
+        }
+    }
     migrateToAccounts($pdo);
 }
 
@@ -529,6 +540,7 @@ function youTubeOwner(string $videoId): array {
 
     if ($row) {
         if ($row['channel_id'] !== '' || $row['handle'] !== '') {
+            touchUsed('video_owner', 'platform = ? AND video_id = ?', [PLATFORM_YOUTUBE, $videoId]);
             return ['channel' => $row['channel_id'], 'handle' => $row['handle']];
         }
         // כישלון נשמר לשעה בלבד: ייתכן שהייתה תקלה רגעית.
@@ -541,9 +553,19 @@ function youTubeOwner(string $videoId): array {
     upsert('video_owner',
            ['platform' => PLATFORM_YOUTUBE, 'video_id' => $videoId],
            ['channel_id' => $info['channel'], 'handle' => $info['handle'],
-            'title' => $info['title'], 'fetched_at' => nowIso()]);
+            'title' => $info['title'], 'fetched_at' => nowIso(), 'used_at' => nowIso()]);
 
     return ['channel' => $info['channel'], 'handle' => $info['handle']];
+}
+
+/**
+ * שימוש בשורה של מאגר משותף (video_owner, search_pages; הניקוי היומי, צעד 15): used_at מתעדכן
+ * לכל היותר פעם ביום לשורה — קריאה שנייה באותו יום אינה כתיבה.
+ */
+function touchUsed(string $table, string $where, array $args): void {
+    if (!in_array($table, ['video_owner', 'search_pages'], true)) return;
+    $today = gmdate('Y-m-d') . 'T00:00:00Z';
+    q("UPDATE $table SET used_at = ? WHERE ($where) AND used_at < ?", [nowIso(), ...$args, $today]);
 }
 
 /** כל מה שהמנוע צריך על משתמש, במקום אחד. */

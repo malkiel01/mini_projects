@@ -19,7 +19,9 @@ const DAILY_KEEP_DAYS         = 90;     // צעדים 2, 3, 4, 11 — ה-25, ה-
 const DAILY_SUMMARY_DAYS      = 365;    // צעד 5 — ה-25
 const DAILY_BATCH_DAYS        = 7;      // צעד 6
 const DAILY_RULE_GRACE_DAYS   = 1;      // צעד 7
-const DAILY_TRACES_PER_DEVICE = 5;      // צעד 10 — ברירת המחדל של ש-46/ש-47, עד שהבעלים קובע
+const DAILY_TRACES_PER_DEVICE = 5;      // צעד 10 — ה-77
+const DAILY_NO_DEVICE_DAYS    = 30;     // צעד 14 — ה-83: ימים רצופים בלי מכשיר מצומד
+const DAILY_CACHE_DAYS        = 365;    // צעד 15 — ה-81: "שנה בלי שימוש"
 const DAILY_CHUNK             = 1000;   // שורות במנה, כל מנה בטרנזקציה משלה
 const DAILY_STEP_CAP          = 20000;  // שורות לכל צעד בריצה
 const DAILY_BUDGET_SEC        = 60;     // זמן לריצה
@@ -70,7 +72,39 @@ function dailySteps(): array {
             ['traces', "NOT ($orphan) AND (SELECT COUNT(*) FROM traces t2 WHERE t2.id > traces.id AND t2.device_id = traces.device_id
                                            AND (traces.device_id > 0 OR t2.user_id = traces.user_id)) >= $n", fn(int $now) => []]]],
         ['key' => 'logs', 'label' => 'יומן השגיאות ויומן התזמון', 'file' => true],
+        ['key' => 'alerts', 'label' => 'התראות להורה', 'targets' => [
+            ['alerts', 'at < ?', fn(int $now) => [dailyIso($now - DAILY_KEEP_DAYS * 86400)]]]],
+        ['key' => 'tasks', 'label' => 'משימות שהסתיימו', 'targets' => [
+            ['tasks', "(CASE WHEN ended_at != '' THEN ended_at ELSE ends_at END) < ?",
+             fn(int $now) => [dailyIso($now - DAILY_KEEP_DAYS * 86400)]]]],
+        ['key' => 'no_device', 'label' => 'אפליקציות של ילד בלי מכשיר ' . DAILY_NO_DEVICE_DAYS . ' יום', 'prepare' => 'dailyNoDeviceMark',
+         'targets' => array_map(fn($t) => [$t, "child_id IN (SELECT id FROM users WHERE no_device_since != '' AND no_device_since < ?
+                                                              AND id NOT IN (SELECT user_id FROM devices))",
+                                           fn(int $now) => [dailyIso($now - DAILY_NO_DEVICE_DAYS * 86400)]],
+                                ['device_apps', 'app_rules', 'app_limits'])],
+        ['key' => 'caches', 'label' => 'מאגרים משותפים בלי שימוש שנה', 'targets' => [
+            // סרטון שמאושר כרגע לילד כלשהו נשאר: השם שלו מוצג להורה.
+            ['video_owner', "used_at != '' AND used_at < ? AND NOT (platform = 'youtube' AND video_id IN
+                               (SELECT item_id FROM platform_items WHERE platform = 'youtube' AND kind = 'video'))",
+             fn(int $now) => [dailyIso($now - DAILY_CACHE_DAYS * 86400)]],
+            ['search_pages', "used_at != '' AND used_at < ?", fn(int $now) => [dailyIso($now - DAILY_CACHE_DAYS * 86400)],
+             'dailyDropFts']]],
     ];
+}
+
+/**
+ * צעד 14, לפני המחיקה: יש מכשיר ← העמודה מתרוקנת; אין מכשיר והעמודה ריקה ← רגע הריצה.
+ * רץ רק בריצה, לא בהצצה.
+ */
+function dailyNoDeviceMark(int $now): void {
+    q("UPDATE users SET no_device_since = '' WHERE no_device_since != '' AND id IN (SELECT user_id FROM devices)");
+    q("UPDATE users SET no_device_since = ? WHERE no_device_since = '' AND id NOT IN (SELECT user_id FROM devices)", [dailyIso($now)]);
+}
+
+/** צעד 15: שורות search_pages יוצאות גם מהאינדקס, בלי שורה יתומה. */
+function dailyDropFts(array $ids): void {
+    require_once __DIR__ . '/search.php';
+    searchFtsDrop($ids);
 }
 
 /* ── יומנים (צעד 11) ─────────────────────────────────────────────── */
@@ -136,7 +170,10 @@ function dailyRunStep(array $step, int $now, float $until, int $chunk, int $cap)
     }
     $pdo = db();
     $deleted = 0;
-    foreach ($step['targets'] as [$table, $where, $args]) {
+    if (!empty($step['prepare'])) ($step['prepare'])($now);
+    foreach ($step['targets'] as $target) {
+        [$table, $where, $args] = $target;
+        $drop = $target[3] ?? null;
         $a = $args($now);
         while (true) {
             if ($deleted >= $cap || microtime(true) >= $until) {
@@ -146,9 +183,9 @@ function dailyRunStep(array $step, int $now, float $until, int $chunk, int $cap)
             $take = min($chunk, $cap - $deleted);
             $pdo->beginTransaction();
             try {
-                $st = $pdo->prepare("DELETE FROM $table WHERE rowid IN (SELECT rowid FROM $table WHERE $where LIMIT $take)");
-                $st->execute($a);
-                $n = $st->rowCount();
+                $ids = array_map('intval', array_column(all("SELECT rowid AS r FROM $table WHERE $where LIMIT $take", $a), 'r'));
+                if ($ids && $drop) $drop($ids);
+                $n = $ids ? q("DELETE FROM $table WHERE rowid IN (" . implode(',', $ids) . ')')->rowCount() : 0;
                 $pdo->commit();
             } catch (Throwable $e) {
                 if ($pdo->inTransaction()) $pdo->rollBack();
@@ -227,6 +264,7 @@ function dailyPreview(?int $now = null): array {
             foreach (dailyLogFiles() as $f) $n += dailyTrimLog($f, $now - DAILY_KEEP_DAYS * 86400, true);
         } else {
             foreach ($s['targets'] as [$table, $where, $args]) {
+                // צעד 14: ילד שהעמודה שלו עוד ריקה לא נספר — הריצה רק תתחיל לספור לו.
                 $n += (int) one("SELECT COUNT(*) AS n FROM $table WHERE $where", $args($now))['n'];
             }
         }

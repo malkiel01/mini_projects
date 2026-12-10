@@ -94,8 +94,8 @@ for ($i = 0; $i < 3; $i++) $tr($kid2, 0);
 $old = date('Y-m-d H:i:s', $NOW - 100 * 86400); $new = date('Y-m-d H:i:s', $NOW - 86400);
 file_put_contents("$tmp/error.log", "שורה יתומה מתחילת הקובץ\n[$old] ישנה\n  שורה 2\n  שורה 3\n\n[$new] חדשה\n  המשך\n\n");
 // טבלאות שלא בפרוסה
-q("INSERT INTO alerts (user_id, at, kind, title) VALUES (?,?,?,?)", [$kid, ago(900), 'x', 't']);
-$untouched = fn() => [cnt('alerts'), cnt('device_apps'), cnt('tasks'), cnt('video_owner'), cnt('search_pages')];
+q("INSERT INTO market_releases (child_id, package, created_at) VALUES (?, 'com.m', ?)", [$kid2, ago(900)]);
+$untouched = fn() => [cnt('market_releases'), cnt('push_subs')];
 $before = $untouched();
 
 echo "\n— ההצצה —\n";
@@ -103,7 +103,7 @@ $tables = fn() => [cnt('audit'), cnt('access_requests'), cnt('policy_versions'),
                    cnt('usage_batches'), cnt('rules'), cnt('pair_codes'), cnt('admin_sessions'), cnt('traces'), filesize("$tmp/error.log")];
 $t0 = $tables();
 $pre = dailyPreview($NOW);
-check('ההצצה — 11 צעדים', count($pre), 11);
+check('ההצצה — 15 צעדים', count($pre), 15);
 check('ההצצה לא מוחקת', $tables(), $t0);
 $preMap = array_column($pre, 'count', 'key');
 
@@ -194,6 +194,116 @@ check('daily_last_ok לפני 27 שעות — אדום', [dailyStatus($NOW)['sta
 dailyMetaSet('daily_last_ok', dailyIso($NOW - 25 * 3600));
 check('לפני 25 שעות — ירוק', dailyStatus($NOW)['state'], 'green');
 check('התאריך בכרטיס בשעון ישראל', dailyFmtIl('2026-12-10T01:30:00Z'), '10.12.2026 03:30');
+
+echo "\n— צעדים 12, 13: התראות ומשימות —\n";
+$only = fn(string $key) => array_values(array_filter(dailySteps(), fn($x) => $x['key'] === $key));
+foreach ([89, 91] as $d) foreach (['', ago(1)] as $ack)
+    q("INSERT INTO alerts (user_id, at, kind, title, acked_at) VALUES (?,?,?,?,?)", [$kid, ago($d), 'x', "a$d", $ack]);
+dailyRun(['now' => $NOW, 'steps' => $only('alerts')]);
+check('צעד 12: בת 91 נמחקה (נקראה ולא נקראה), בת 89 נשארה', [cnt("alerts WHERE title = 'a91'"), cnt("alerts WHERE title = 'a89'")], [0, 2]);
+$task = fn(string $t, string $ends, string $ended) => q("INSERT INTO tasks (child_id, title, minutes, starts_at, ends_at, ended_at, created_at) VALUES (?,?,30,?,?,?,?)", [$kid, $t, ago(200), $ends, $ended, ago(200)]);
+$task('ended91', ago(95), ago(91)); $task('ended89', ago(95), ago(89)); $task('active', dailyIso($NOW + 3600), '');
+$task('expired91', ago(91), '');
+dailyRun(['now' => $NOW, 'steps' => $only('tasks')]);
+check('צעד 13: הסתיימה לפני 91 נמחקה (גם לפי ends_at); 89 ופעילה נשארו',
+      array_column(all('SELECT title FROM tasks ORDER BY title'), 'title'), ['active', 'ended89']);
+
+echo "\n— צעד 14: ילד בלי מכשיר —\n";
+[$k3] = childCreate($acc, 'רוני');
+q("UPDATE users SET status = 'active' WHERE id = ?", [$k3]);
+q("UPDATE accounts SET status = 'active' WHERE id = ?", [$acc]);
+$t3 = registerDevice($k3, 'C', 'gc', 5);
+$seedApps = function () use ($k3) {
+    foreach (['device_apps' => "INSERT OR IGNORE INTO device_apps (child_id, package, label) VALUES (?, 'com.g', 'g')",
+              'app_rules' => "INSERT OR IGNORE INTO app_rules (child_id, package, action) VALUES (?, 'com.g', 'block')",
+              'app_limits' => "INSERT OR IGNORE INTO app_limits (child_id, package, daily_min) VALUES (?, 'com.g', 30)"] as $sql) q($sql, [$k3]);
+};
+$seedApps();
+childRuleAdd($k3, 'https://k3.org/', 'domain', 'k3', 'allow');
+$v3 = policyVersionRecord($k3, 0, 'test');
+q("INSERT INTO app_usage (child_id, day, package, seconds) VALUES (?, ?, 'com.g', 5)", [$k3, agoDay(1)]);
+q("INSERT INTO market_releases (child_id, package, created_at) VALUES (?, 'com.g', ?)", [$k3, ago(1)]);
+$apps = fn() => [cnt('device_apps WHERE child_id = ?', [$k3]), cnt('app_rules WHERE child_id = ?', [$k3]), cnt('app_limits WHERE child_id = ?', [$k3])];
+$since = fn() => (string) one('SELECT no_device_since s FROM users WHERE id = ?', [$k3])['s'];
+$at = fn(int $day) => dailyRun(['now' => $NOW + $day * 86400, 'steps' => $only('no_device')]);
+$dev3 = fn() => (int) (one("SELECT id FROM devices WHERE user_id = ?", [$k3])['id'] ?? 0);
+$at(0);
+check('יש מכשיר — העמודה ריקה, לא נמחק', [$since(), $apps()], ['', [1, 1, 1]]);
+q('DELETE FROM devices WHERE user_id = ?', [$k3]);
+$at(1);
+check('ריצה ראשונה בלי מכשיר — נכתב תאריך, לא נמחק', [$since(), $apps()], [dailyIso($NOW + 86400), [1, 1, 1]]);
+$at(29);
+check('אחרי 28 יום מהסימון — הכול במקומו', $apps(), [1, 1, 1]);
+check('ההצצה (לפני 30) — 0 לצעד 14', array_column(dailyPreview($NOW + 30 * 86400), 'count', 'key')['no_device'], 0);
+check('ההצצה (אחרי 31) — 3 לצעד 14, והעמודה לא השתנתה', [array_column(dailyPreview($NOW + 32 * 86400), 'count', 'key')['no_device'], $since()], [3, dailyIso($NOW + 86400)]);
+$r = $at(32);
+check('אחרי 31 יום — שלוש הטבלאות ריקות', [$apps(), stepOf($r, 'no_device')['deleted']], [[0, 0, 0], 3]);
+check('הגרסאות, app_usage ו-market_releases במקומם', [cnt('policy_versions WHERE child_id = ?', [$k3]) > 0, cnt('app_usage WHERE child_id = ?', [$k3]), cnt('market_releases WHERE child_id = ?', [$k3])], [true, 1, 1]);
+[, $err] = policyRestore($k3, $v3, 0);
+check('שחזור גרסה אחרי המחיקה — ההחלטות והמגבלות חוזרות', [$err, cnt('app_rules WHERE child_id = ?', [$k3]), cnt('app_limits WHERE child_id = ?', [$k3])], ['', 1, 1]);
+// מחזור שני: צימוד ביום 20, ניתוק ביום 21
+$seedApps();
+q("UPDATE users SET no_device_since = '' WHERE id = ?", [$k3]);
+$B = 40;
+$at($B);                                            // סימון
+[$code] = pairCreate($k3);
+[$u] = pairRedeem($code, 'D', 'gd');
+check('צימוד מרוקן את העמודה מיד', [$u !== null, $since()], [true, '']);
+$at($B + 20);
+q('DELETE FROM devices WHERE user_id = ?', [$k3]);
+$at($B + 21);
+check('ניתוק אחרי צימוד — תאריך חדש', $since(), dailyIso($NOW + ($B + 21) * 86400));
+$at($B + 35);
+check('יום 35 מהסימון הראשון — הכול במקומו', $apps(), [1, 1, 1]);
+$at($B + 53);
+check('יום 53 (32 מהניתוק) — נמחק', $apps(), [0, 0, 0]);
+// צימוד וניתוק בין שתי ריצות
+$seedApps();
+q("UPDATE users SET no_device_since = ? WHERE id = ?", [dailyIso($NOW), $k3]);
+[$code] = pairCreate($k3);
+pairRedeem($code, 'E', 'ge');
+q('DELETE FROM devices WHERE user_id = ?', [$k3]);
+$at(100);
+check('צימוד וניתוק בין ריצות — הספירה מתחילה מחדש, לא נמחק', [$since(), $apps()], [dailyIso($NOW + 100 * 86400), [1, 1, 1]]);
+// שני מכשירים, אחד נותק
+registerDevice($k3, 'F', 'gf', 5); registerDevice($k3, 'G', 'gg', 5);
+q("DELETE FROM devices WHERE device_id = 'gf'");
+$at(200);
+check('שני מכשירים, אחד נותק — העמודה ריקה, לא נמחק', [$since(), $apps()], ['', [1, 1, 1]]);
+
+echo "\n— צעד 15: המאגרים המשותפים —\n";
+require_once __DIR__ . '/../lib/search.php';
+$vo = fn(string $id, string $used, string $fetched) => q("INSERT INTO video_owner (platform, video_id, channel_id, title, fetched_at, used_at) VALUES ('youtube', ?, 'UC1', 't', ?, ?)", [$id, $fetched, $used]);
+$vo('v366', ago(366), ago(800)); $vo('v364', ago(364), ago(800)); $vo('vYest', ago(1), ago(730)); $vo('vAllowed', ago(800), ago(800));
+q("INSERT INTO platform_items (user_id, platform, kind, item_id, created_at) VALUES (?, 'youtube', 'video', 'vAllowed', ?)", [$kid, ago(800)]);
+$pid = searchPut(0, 'https://old.example.org/', 'page', 'ישן', 'גוף');
+q('UPDATE search_pages SET used_at = ? WHERE id = ?', [ago(366), $pid]);
+$pid2 = searchPut(0, 'https://new.example.org/', 'page', 'חדש', 'גוף');
+q('UPDATE search_pages SET used_at = ? WHERE id = ?', [ago(364), $pid2]);
+$fts = fn(int $id) => searchHasFts() ? cnt('search_fts WHERE rowid = ?', [$id]) : -1;
+$ftsBefore = $fts($pid);
+check('ההצצה לצעד 15 — 2', array_column(dailyPreview($NOW), 'count', 'key')['caches'], 2);
+dailyRun(['now' => $NOW, 'steps' => $only('caches')]);
+check('video_owner: 366 נמחקה; 364, נקראה אתמול, ומאושרת לילד — נשארו',
+      array_column(all("SELECT video_id FROM video_owner WHERE video_id LIKE 'v%' ORDER BY video_id"), 'video_id'), ['v364', 'vAllowed', 'vYest']);
+check('search_pages: 366 נמחקה ואיתה השורה באינדקס; 364 נשארה', [cnt('search_pages WHERE id = ?', [$pid]), $fts($pid) === ($ftsBefore === -1 ? -1 : 0), cnt('search_pages WHERE id = ?', [$pid2])], [0, true, 1]);
+q("UPDATE video_owner SET used_at = ? WHERE video_id = 'v364'", [ago(3)]);
+$c = db()->query('SELECT total_changes() AS c')->fetch()['c'];
+touchUsed('video_owner', 'platform = ? AND video_id = ?', ['youtube', 'v364']);
+touchUsed('video_owner', 'platform = ? AND video_id = ?', ['youtube', 'v364']);
+check('שתי קריאות באותו יום — כתיבה אחת', db()->query('SELECT total_changes() AS c')->fetch()['c'] - $c, 1);
+// העברה: שורות קיימות בלי used_at מקבלות את רגע ההעברה
+$tmp2 = "$tmp-mig"; @mkdir($tmp2);
+$mig = new PDO("sqlite:$tmp2/app.sqlite");
+$mig->exec("CREATE TABLE video_owner (platform TEXT NOT NULL, video_id TEXT NOT NULL, channel_id TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', fetched_at TEXT NOT NULL, PRIMARY KEY (platform, video_id))");
+$mig->exec("INSERT INTO video_owner (platform, video_id, fetched_at) VALUES ('youtube', 'old', '2020-01-01T00:00:00Z')");
+$mig = null;
+$p = proc_open([PHP_BINARY, '-r', 'require "' . __DIR__ . '/../lib/daily.php"; echo one("SELECT used_at u FROM video_owner")["u"], "|", array_column(dailyPreview(), "count", "key")["caches"];'],
+               [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, ['GB_DATA_DIR' => $tmp2] + getenv());
+$o = stream_get_contents($pipes[1]); proc_close($p);
+foreach (glob("$tmp2/*") ?: [] as $f) @unlink($f); @rmdir($tmp2);
+[$u, $n] = explode('|', $o . '|');
+check('אחרי ההעברה — used_at של היום, והצעד מוחק 0', [substr($u, 0, 10), $n], [gmdate('Y-m-d'), '0']);
 
 echo "\n— יומן: קובץ שלא קיים —\n";
 @unlink("$tmp/error.log"); @unlink("$tmp/cron.log");

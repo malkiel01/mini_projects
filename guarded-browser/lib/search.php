@@ -63,13 +63,13 @@ function searchPut(int $sourceId, string $url, string $kind, string $title, stri
     if ($row) {
         // דף שכבר יש לו כותרת אמיתית — לא נדרס בכותרת מנוחשת מה-sitemap.
         if ($needsFetch && !(int) $row['needs_fetch']) return (int) $row['id'];
-        q('UPDATE search_pages SET source_id = ?, kind = ?, title = ?, body = ?, needs_fetch = ?, fetched_at = ? WHERE id = ?',
-          [$sourceId, $kind, $title, $body, $needsFetch ? 1 : 0, nowIso(), (int) $row['id']]);
+        q('UPDATE search_pages SET source_id = ?, kind = ?, title = ?, body = ?, needs_fetch = ?, fetched_at = ?, used_at = ? WHERE id = ?',
+          [$sourceId, $kind, $title, $body, $needsFetch ? 1 : 0, nowIso(), nowIso(), (int) $row['id']]);
         $id = (int) $row['id'];
     } else {
         if ((int) one('SELECT COUNT(*) n FROM search_pages')['n'] >= SEARCH_MAX_PAGES) return 0;
-        q('INSERT INTO search_pages (source_id, url, host, kind, title, body, needs_fetch, fetched_at) VALUES (?,?,?,?,?,?,?,?)',
-          [$sourceId, $url, $host, $kind, $title, $body, $needsFetch ? 1 : 0, nowIso()]);
+        q('INSERT INTO search_pages (source_id, url, host, kind, title, body, needs_fetch, fetched_at, used_at) VALUES (?,?,?,?,?,?,?,?,?)',
+          [$sourceId, $url, $host, $kind, $title, $body, $needsFetch ? 1 : 0, nowIso(), nowIso()]);
         $id = (int) db()->lastInsertId();
     }
     searchFtsPut($id, $title, $body);
@@ -177,7 +177,7 @@ function searchPutVideos(int $sourceId, array $items, string $handle = ''): int 
     foreach ($items as [$id, $title, $channel, $desc]) {
         if ($channel !== '' || $handle !== '') {
             upsert('video_owner', ['platform' => PLATFORM_YOUTUBE, 'video_id' => $id],
-                   ['channel_id' => $channel, 'handle' => $handle, 'title' => mb_substr($title, 0, 200), 'fetched_at' => nowIso()]);
+                   ['channel_id' => $channel, 'handle' => $handle, 'title' => mb_substr($title, 0, 200), 'fetched_at' => nowIso(), 'used_at' => nowIso()]);
         }
         if (searchPut($sourceId, "https://m.youtube.com/watch?v=$id", 'video', $title, $desc)) $n++;
     }
@@ -361,6 +361,7 @@ function searchFilter(array $user, array $rows): array {
     $set = ruleSetFor($uid);
     $set['owner_of'] = function (string $v): array {
         $r = one('SELECT channel_id, handle FROM video_owner WHERE platform = ? AND video_id = ?', [PLATFORM_YOUTUBE, $v]);
+        if ($r) touchUsed('video_owner', 'platform = ? AND video_id = ?', [PLATFORM_YOUTUBE, $v]);
         return ['channel' => (string) ($r['channel_id'] ?? ''), 'handle' => (string) ($r['handle'] ?? '')];
     };
     $now = nowIn((string) $policy['timezone']);
@@ -371,6 +372,8 @@ function searchFilter(array $user, array $rows): array {
         $out[] = ['title' => $r['title'] !== '' ? $r['title'] : $r['url'], 'url' => $r['url'],
                   'host' => (string) (normalizeUrl($r['url'])['host'] ?? ''), 'snippet' => mb_substr((string) ($r['body'] ?? ''), 0, 160),
                   'kind' => $r['kind'] ?? 'page'];
+        // הדף הוחזר בתוצאות — שימוש (הניקוי היומי, צעד 15).
+        if (isset($r['id'], $r['source_id'])) touchUsed('search_pages', 'id = ?', [(int) $r['id']]);
         if (count($out) >= SEARCH_RESULTS) break;
     }
     return $out;

@@ -12,3 +12,4 @@
 - בלי `ON CONFLICT` ובלי פונקציות חלון (SQLite ישן בשרת).
 - בדיקות: `tests/daily.php` חדש (51), `api_contract.php` (+11). `tests/run.sh` ו-`check-apps.php` עוברים.
 - לא נבנה: שורת ה-cron (פלטפורמה), קריטריונים 8–10 (אחרי ההתקנה), שלב 2 (אחרי ריצה מתוזמנת אחת שנרשמה כהצלחה).
+- עדכון לפי האפיון הסופי (PR 1949 @ 8f8b3e68): צעדים 12–15 (התראות 90 יום; משימות שהסתיימו 90 יום; אפליקציות של ילד בלי מכשיר אחרי `DAILY_NO_DEVICE_DAYS = 30`, עם `users.no_device_since` שהצימוד מרוקן; `video_owner` ו-`search_pages` אחרי `DAILY_CACHE_DAYS = 365` בלי שימוש, עם `used_at` שמתעדכן פעם ביום לכל היותר, ומחיקה מהאינדקס דרך `searchFtsDrop`). `tests/daily.php`: 72 בדיקות.
