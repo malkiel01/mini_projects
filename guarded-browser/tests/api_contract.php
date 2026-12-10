@@ -102,6 +102,13 @@ q("UPDATE accounts SET status = 'active' WHERE id = ?", [$acc]);
 [$c, $j] = api('check', ['url' => 'https://example.org/a'], $token);
 check('אחרי חידוש — שוב מותר', $j['allowed'] ?? null, true);
 
+echo "\n— ההרשמה הפתוחה נסגרה (פרוסה ג', FT-A01) —\n";
+$before = [one('SELECT COUNT(*) n FROM users')['n'], one('SELECT COUNT(*) n FROM policies')['n']];
+[$c, $j] = api('register', ['username' => 'stranger1', 'password' => 'Good-pass-123', 'name' => 'זר', 'email' => 'x@y.z']);
+check('do=register — 404, unknown_action', [$c, $j['code'] ?? null], [404, 'unknown_action']);
+check('do=register — לא נוצרו users ו-policies', [one('SELECT COUNT(*) n FROM users')['n'], one('SELECT COUNT(*) n FROM policies')['n']], $before);
+check('do=register — אין אירוע register ביומן', one("SELECT COUNT(*) n FROM audit WHERE kind = 'register'")['n'], 0);
+
 echo "\n— שגיאה זמנית: retry, בלי allowed —\n";
 // הגבלת ניסיונות (429) — עשרות כניסות שגויות מאותה כתובת.
 $last = [];

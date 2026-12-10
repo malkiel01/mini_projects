@@ -2,7 +2,7 @@
 /**
  * נקודת הקצה היחידה של האפליקציה.
  *
- * ‏?do=register | login | pair | policy | check | yt_allowed | heartbeat | ping | request | requests
+ * ‏?do=login | pair | policy | check | yt_allowed | heartbeat | ping | request | requests
  *
  * ריכוז בקובץ אחד ולא חמישה: כל הבקשות חולקות אימות, טיפול בשגיאות
  * ופורמט תשובה, והפיצול היה מייצר חמישה עותקים של אותה חמישייה.
@@ -253,37 +253,6 @@ try {
     /* ── המפתח הציבורי להזמנת הורים לפלטפורמה (app.json → "provision", platform/docs/sso.md סעיף 6) ── */
     if ($do === 'platform_key') {
         out(provisionKeyPayload());
-    }
-
-    /* ── הרשמה עצמית ──────────────────────────────────────────────
-     * נוצר חשבון pending בלבד. אין אסימון ואין גישה עד שהמנהל מאשר.
-     */
-    if ($do === 'register') {
-        $username = field('username');
-        $password = field('password');
-
-        if ($e = usernameProblem($username)) bad($e, 'bad_username');
-        if ($e = passwordProblem($password)) bad($e, 'bad_password');
-
-        if (one('SELECT id FROM users WHERE username = ?', [$username])) {
-            bad('שם המשתמש הזה כבר תפוס', 'taken');
-        }
-
-        db()->beginTransaction();
-        // עד הצימוד (שלב 4) — נרשם לחשבון הראשון, וממתין שם לאישור.
-        $accountId = (int) (one('SELECT MIN(id) m FROM accounts')['m'] ?? 0);
-        q('INSERT INTO users (username, email, display_name, password_hash, status, created_at, account_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [$username, mb_substr(field('email'), 0, 200), mb_substr(field('name'), 0, 80),
-           hashPassword($password), 'pending', nowIso(), $accountId]);
-        $uid = (int) db()->lastInsertId();
-        // שורת מדיניות נוצרת מיד, כדי שהפאנל יראה משתמש שלם לעריכה.
-        q('INSERT INTO policies (user_id, updated_at) VALUES (?, ?)', [$uid, nowIso()]);
-        db()->commit();
-
-        audit($uid, 'register', true, '', 'pending', $username);
-        out(['ok' => true, 'status' => 'pending',
-             'message' => 'ההרשמה נקלטה. החשבון ייפתח לאחר אישור המנהל.']);
     }
 
     /* ── כניסה ─────────────────────────────────────────────────────
