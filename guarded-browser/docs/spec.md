@@ -109,11 +109,10 @@ stage.
 
 ### 3.3 Suspension and deletion (D-26)
 
-- The developer acts on whole accounts, never on a single child. OQ-26 confirms this.
-- OQ-27: what suspension is for, and what the children's devices do while it lasts. **As built:** every device
-  is disconnected and locks until it is paired again.
-- The developer can suspend an account. While an account is suspended its parents
-  cannot sign in.
+- The developer can suspend an account. While an account is suspended its parents cannot sign in.
+- What suspension is for, and what the children's devices do while it lasts, is open (OQ-27). **As built:**
+  every device is disconnected and locks until it is paired again.
+- The developer acts on whole accounts, never on a single child (proposed; OQ-26).
 - An account is closed by its parent or by the developer *(Assumed, OQ-29)*.
 - A parent can pause one child. What pausing does is part of OQ-27. **As built:** it disconnects all of the
   child's devices, which then need pairing again.
