@@ -9,6 +9,11 @@ added (FT-C14 to FT-C17, FT-D28 to FT-D32), and the tasks that waited for an ans
 A task line may still name an OQ that has been answered: section 5.2 gives the decision for each, and the
 decision is what binds.
 
+**Updated again 2026-12-10, after D-61 to D-83** (Q1 to Q11 of section 5.1, OQ-34 to OQ-53). No task was added
+or removed. FT-C12 was rewritten (Android 7 stays, D-63, D-75); FT-A08, FT-B09, FT-B13, FT-D02, FT-D06, FT-D20,
+FT-D22, FT-D23, FT-D24, FT-D27, FT-F09, FT-G06, FT-I01, FT-I02 and the head of groups E and I now name the
+decision instead of a question. Slice ד' (`slices.md`, PR 1949) builds FT-D22 and closes FT-B09.
+
 ## 1. What this is
 
 The spec describes Migdalor as it should be. This report lists every known difference between that target and
@@ -37,8 +42,8 @@ A task whose evidence is [suspected] keeps the priority it would have if confirm
 - **Evidence:** where the audit found it, and how sure the audit was.
 - **What to do**, **Done when** (something a person can observe), **Depends on** (other tasks).
 - **Owner decision:** `D-n` is a binding decision in the brief. `OQ-n` is question ש-n in
-  `open-questions.md`; most were answered on 2026-12-10 (section 5.2), and six are still open. `NEEDS OWNER (Qn)` is a question nobody has asked yet; all of them are
-  in section 5.1.
+  `open-questions.md`; most were answered on 2026-12-10 (section 5.2), and six are still open. `Qn` is one of the eleven questions of section 5.1;
+  all of them were asked and answered on 2026-12-10 (D-61 to D-71).
 - Group C adds **Move first** (what must exist elsewhere before anything is deleted). Group F adds **Data
   migration**.
 
@@ -93,9 +98,9 @@ By component. A task that touches several components is counted under each.
 | dev console | 13 |
 | platform-owned file | 4 (FT-A10, FT-C09, FT-E13, FT-H12) |
 
-Waiting on the owner: 11 new questions (section 5.1), and the six questions still open in `open-questions.md`
-(section 5.2). More than twenty tasks end in a deletion, which the owner approves one
-by one (rule 2 above, and Q9).
+Waiting on the owner: the six questions still open in `open-questions.md` (section 5.2); the eleven of section
+5.1 are all answered. More than twenty tasks end in a deletion: a product part is approved one by one, dead code
+and replaced documents in one list, for one approval (rule 2 above, D-69).
 
 ## 3. Tasks
 
@@ -122,7 +127,7 @@ series of its own, built only after Android is stable).
 - **Evidence:** SRV §6.3 [read], §2.1, §5.4; AND §4, D1 [read]; DOC R6, O14 [read]. Re-read `api/index.php:261-287`: anyone on the internet can call it, with no login and no rate limit, and a `pending` child row is inserted into the account with the lowest id, which is the owner's family. The row appears in that family's children list, a parent can activate it, and it counts toward the children quota. It is listed as public in `app.json:23`. The app still has the call (`A/Api.kt:164-169`) and nothing uses it.
 - **What to do:** Delete the `register` branch from `api/index.php` and its entry from `"public"` in `app.json`. No installed app calls it, so the server goes first; delete `Api.register()` in the next APK. In the same deploy a migration lists the child rows that `register` created (they have an `audit` event of kind `register`). They are deleted only after the owner has seen the list.
 - **Done when:** `POST api/index.php?do=register` answers "unknown action", with and without a session. `tests/gatepublic.php` and `php platform/check-apps.php` pass. No child with status `pending` remains that the owner did not recognise.
-- **Depends on:** — · **Owner decision:** D-10, plus approval of the deletion (D-4). NEEDS OWNER (Q1): may unknown `pending` children that the open registration left in your account be deleted, after you see the list?
+- **Depends on:** — · **Owner decision:** D-10, plus approval of the deletion (D-4). D-61 (Q1): "רשימה ואז מחיקה", the list first, then the deletion (slice ג').
 
 #### FT-A02 — A parent's session can stay on the child's device
 - **Priority:** P0 · **Component:** android
@@ -169,9 +174,9 @@ series of its own, built only after Android is stable).
 #### FT-A08 — Secret keys sit in the database with no documented place or rotation
 - **Priority:** P2 · **Component:** server, docs
 - **Evidence:** SRV §6.12 [suspected]: `app_meta.sign_sk`, `app_meta.provision_sk`, `app_meta.brave_key` and `push_vapid.private_pem` are stored in clear in SQLite, protected only by `data/.htaccess`, which works on Apache only. DOC S27, 5.6 [read]: the signing key is generated into the database unless a hand-placed `data/signing.key` exists (`lib/signing.php:9-12`, `:24-35`); the search key is typed into the console (`lib/search.php:313-320`); the provisioning key is at `lib/platform.php:202-206`. Spec §16 and Appendix A: one documented location, and one documented way to create and rotate each.
-- **What to do:** Choose one location for all four and move them there in a migration. Write one page in the README: for each secret, where it is, how it is created, how it is replaced, and what replacing it breaks. Devices pin the signing key on first contact (`A/Store.kt:92`), so replacing that key needs a planned hand-over.
+- **What to do:** Move all four to separate files in Migdalor's data folder on the server (D-62), in a migration. The files are a new server path under `data/`: check with the platform chat that `deploy.yml` excludes them (the whole `data/` is meant to be excluded, spec §17 rule 9). Write one page in the README: for each secret, where it is, how it is created, how it is replaced, and what replacing it breaks. Devices pin the signing key on first contact (`A/Store.kt:92`), so replacing that key needs a planned hand-over.
 - **Done when:** The page exists and matches the code. One function reads each secret.
-- **Depends on:** FT-B11 · **Owner decision:** spec §16. NEEDS OWNER (Q2): where should the server's secret keys be kept: inside the database as today, or in separate files in the data folder?
+- **Depends on:** FT-B11 · **Owner decision:** spec §16, D-62 (Q2, ש-34): separate files in the data folder.
 
 #### FT-A09 — YouTube asset hosts are matched by a piece of the name
 - **Priority:** P2 · **Component:** android
@@ -252,9 +257,9 @@ Wrong today, whatever the target says.
 #### FT-B09 — One device can push every other device's diagnostic traces out
 - **Priority:** P2 · **Component:** server
 - **Evidence:** SRV §6.11 [read]: `do=trace` keeps the last 30 traces of all devices together (`api/index.php:418`). Spec §15: 30 entries, rolling.
-- **What to do:** Make the cap fair per device inside the total of 30, for example the newest few per device.
-- **Done when:** Test: 40 uploads from device A leave the latest trace of device B in place.
-- **Depends on:** — · **Owner decision:** spec §15.
+- **What to do:** Keep the newest 5 traces per device (D-74, D-77), with the device's id on each trace; erase a device's traces with the device. **Closed by slice ד'** (`slices.md`, steps 9 and 10, build item 5).
+- **Done when:** Test: 40 uploads from device A leave the 5 newest traces of device B in place; A keeps 5.
+- **Depends on:** — · **Owner decision:** spec §15, D-74 (per device), D-77 (5).
 
 #### FT-B10 — The search crawler runs after every load of the parent's home screen
 - **Priority:** P2 · **Component:** server
@@ -282,7 +287,7 @@ Wrong today, whatever the target says.
 - **Evidence:** SRV §6.11 [read]: any pairing failure, "quota full" and "child paused" included, is counted against the IP (`api/index.php:343`). DOC §3, §8 [read]: the IP is written into `audit.detail` (`api/index.php:339-343`), kept 90 days, and the privacy page does not mention it.
 - **What to do:** Count only wrong or expired codes; this part needs no decision. Once OQ-29 item 6 is confirmed: keep the IP only for the length of the rate-limit window (15 minutes), in a short-lived table of its own.
 - **Done when:** A refusal for a full quota does not move the counter. The scheduled job leaves no pairing IP older than the window (test).
-- **Depends on:** FT-D22 · **Owner decision:** OQ-29 item 6 (Assumed in spec §15).
+- **Depends on:** FT-D22 · **Owner decision:** D-56 (OQ-29 item 6, confirmed). Slice ד' only erases pairing IPs from `audit` after an hour (step 1); the short-lived table of its own stays with this task.
 
 #### FT-B14 — The parent's "find a site" search calls the paid provider with no limit
 - **Priority:** P2 · **Component:** server
@@ -491,13 +496,12 @@ specific deletion. "Move first" lists what must exist somewhere else before anyt
 - **Done when:** The parent sheet shows one switch. A search for `kiosk|קיוסק` finds nothing outside archived documents.
 - **Depends on:** FT-F01 · **Owner decision:** D-22, plus approval (D-4).
 
-#### FT-C12 — Drop support for Android below 10
+#### FT-C12 — Fix the crash on Android 7.0 and 7.1, and keep Android 7 as the minimum
 - **Priority:** P2 · **Component:** android
 - **Evidence:** Re-read `android/app/build.gradle.kts:17`: `minSdk = 24`. AND B7 [read]: the app crashes on Android 7.0 and 7.1 when it shows the update notification (`A/UpdateJob.kt:65` has no version check; `A/AppGrants.kt:121` and `A/GuardService.kt:66` have one). AND §3: branches for old versions.
-- **Move first:** No device in use may run Android 7 to 9. The update is mandatory (AND §1, `UpdateActivity`): a device that is offered an APK it cannot install would sit on the update screen. The `devices` table has no column for the model or the Android version (DOC S30), so the server cannot answer this; the owner can.
-- **What to do:** `minSdk = 29`. Delete the branches for older versions. The download page and the device matrix say "Android 10 and above". If an older device is in use: fix the crash first, do not offer that device the new version, and raise the minimum after it is retired.
-- **Done when:** The APK declares minimum version 29. Lint finds no obsolete version check.
-- **Depends on:** — · **Owner decision:** D-24. NEEDS OWNER (Q3): does any child device in use today run Android 9 or older?
+- **What to do:** Add the missing version check at `A/UpdateJob.kt:65` (the notification channel exists from Android 8). Keep `minSdk = 24` and every old-version branch. The download page and the device matrix say "Android 7 and above". Not a removal any more; it stays in this group only so the numbering does not move.
+- **Done when:** Device or emulator test on Android 7.0: the update notification shows and the app does not crash. The APK still declares minimum version 24. Lint finds no call that needs a higher version without a check.
+- **Depends on:** — · **Owner decision:** D-63, D-75 (Q3, ש-35): Android 7 and above, for good; any Android 7 version; the owner's media player is one such device. Replaces D-24.
 
 #### FT-C13 — Remove the account status "pending"
 - **Priority:** P2 · **Component:** server, dev console, parent PWA
@@ -557,7 +561,7 @@ The spec says it; the code does not do it yet.
 - **Evidence:** AND §2, C12 [read]: allowed days, hours and the daily quota apply only inside Migdalor's browser; per-app limits are a separate mechanism with its own counter (`lib/apptime.php`; DOC O1, 5.9). SRV §3.1: the fields are in `policies` (`days_mask`, `window_*`, `daily_quota_min`) and the usage in `usage`. Appendix A: "changed: they apply to the whole device". Spec §8.
 - **What to do:** The existing day, hour and quota fields become device-time rules. The browser becomes one app among the per-app limits. Usage is counted for the device as a whole and per app. The payload carries a device-time block. The parent's "times" tab and the activity report show both layers. The "always allowed" list (D-47): phone calls, messages, and the apps the parent marked.
 - **Done when:** A parent sets device hours and a device quota, and a separate quota for the browser. The report shows device time and time per app.
-- **Depends on:** FT-F01 · **Owner decision:** D-14. D-47 (phone calls, messages and what the parent marked stay open; the session rule goes, FT-B15). D-40 ב (a temporary approval that has not ended wins over device time that has). NEEDS OWNER (Q4): on the day this ships, should your children's current browsing hours and quota become whole-device limits as they are, or start as "no limit" for you to set?
+- **Depends on:** FT-F01 · **Owner decision:** D-14. D-47 (phone calls, messages and what the parent marked stay open; the session rule goes, FT-B15). D-40 ב (a temporary approval that has not ended wins over device time that has). D-64 (Q4, ש-36): on the day this ships no device has a device-time limit; today's hours and quota stay as the browser's own limit. The migration writes no device-time rule.
 
 #### FT-D03 — Device time and per-app time: enforcement on the device
 - **Priority:** P1 · **Component:** android
@@ -583,9 +587,9 @@ The spec says it; the code does not do it yet.
 #### FT-D06 — A parent's change reaches the device the moment it is online
 - **Priority:** P1 · **Component:** android, server
 - **Evidence:** DOC S26, S15 [read]: the 30-second heartbeat runs only while the browser screen is open (`A/BrowserActivity.kt:136`). Otherwise the accessibility service syncs every 5 minutes (`A/AppGuardService.kt:143`) and a job runs at most every 15 minutes (`A/UpdateJob.kt:51`). AND §1: there is no boot receiver. Spec 7.1, §11, and the owner's second quote in the brief.
-- **What to do:** Sync at once when a network becomes available and after boot, without the child opening Migdalor, at both levels. While the device stays online, deliver a change within the delay the owner chooses. One cheap "anything new?" call per device.
+- **What to do:** Sync at once when a network becomes available and after boot, without the child opening Migdalor, at both levels. While the device stays online, deliver a change within about a minute, by the device asking the server on a fixed interval; no push service (D-65). One cheap "anything new?" call per device.
 - **Done when:** Device test: the parent closes a permission while the phone is in airplane mode with Migdalor closed. Within seconds of leaving airplane mode the permission is closed, with nobody touching the phone.
-- **Depends on:** FT-B22 · **Owner decision:** D-32. NEEDS OWNER (Q5): while the phone stays online, how fast must a change arrive: within seconds (this needs Google's push service on the phone) or within about a minute (the phone asks the server regularly)?
+- **Depends on:** FT-B22 · **Owner decision:** D-32. D-65 (Q5, ש-37): about a minute, by polling.
 
 #### FT-D07 — One decision order for an address, shared by server and device
 - **Priority:** P2 · **Component:** server, android
@@ -681,9 +685,9 @@ The spec says it; the code does not do it yet.
 #### FT-D20 — An app installed without approval: blocked, parent notified, parent decides
 - **Priority:** P1 · **Component:** android, server, parent PWA
 - **Evidence:** AND §3, C9 [read]: detection lives in the accessibility service (`A/AppGuardService.kt:42-54`) and covers only installs during a market window. The app is only marked blocked on the device (`A/MarketInstall.kt:62-66`), the list is never pruned, and the comment at `A/MarketMath.kt:7` says the app is removed. AND B13 [suspected]: un-hiding an app during the window is recorded as such an install. The parent is not told. Re-read `lib/appcontrol.php:34`: a "default for newly installed apps" exists (follow the default, allow, block). Spec 9.3.
-- **What to do:** The device reports a new package at once. The server keeps the list, alerts the parent, and offers two actions: approve, or remove. At Full level Migdalor uninstalls the app; at Light level the parent is told to remove it by hand and it stays blocked. Ignore "package added" for apps that were only un-hidden.
-- **Done when:** Device test at both levels: side-load an app; it is blocked and a push arrives; "approve" opens it; "remove" uninstalls it at Full level.
-- **Depends on:** FT-D16, FT-I06 · **Owner decision:** D-23. NEEDS OWNER (Q6): the parent's "default for newly installed apps" stays (Appendix A). When it is set to "allow", is a newly installed app approved (notification only), or is it still blocked until you decide?
+- **What to do:** The device reports a new package at once. When the child's "default for newly installed apps" is "allow", the app opens at once and the parent gets an alert (D-66). Otherwise it is blocked: the server keeps the list, alerts the parent, and offers two actions: approve, or remove. At Full level Migdalor uninstalls the app; at Light level the parent is told to remove it by hand and it stays blocked. Ignore "package added" for apps that were only un-hidden.
+- **Done when:** Device test at both levels, in both cases. Default "allow": side-load an app; it opens and an alert arrives. Any other default: it is blocked and a push arrives; "approve" opens it; "remove" uninstalls it at Full level.
+- **Depends on:** FT-D16, FT-I06 · **Owner decision:** D-23, narrowed by D-66 (Q6, ש-38, not the recommendation): with "allow", the app opens at once with an alert.
 
 #### FT-D21 — Market install helper: a defined failure, and a disclosure that matches
 - **Priority:** P1 · **Component:** android, server, docs
@@ -695,14 +699,14 @@ The spec says it; the code does not do it yet.
 #### FT-D22 — A real daily clean-up job
 - **Priority:** P1 · **Component:** server
 - **Evidence:** DOC R23, §8 [read]: clean-up runs by chance: on 1 in 500 heartbeats (`api/index.php:544`) and 1 in 20 parent activity views (`parent/api.php:426`). Answered requests are cleaned only when a parent opens the list (`parent/api.php:436`, `lib/requests.php:22,170-171`). `alerts` has no clean-up at all. Per-app usage is kept 30 days (`lib/apptime.php:64`), usage batches 7 (`lib/heartbeat.php:40`). The shared caches `video_owner` and `search_pages` never expire. SRV §4.4: there is no `cron/`. Spec §15: a daily job on a real schedule.
-- **What to do:** One command-line entry that refuses web requests and runs every clean-up by the table in spec §15: addresses, blocks and answered requests after 90 days; daily summaries after one year; alerts; traces; pairing IPs; what belongs to a device that is no longer paired; deleted children and closed accounts after 30 days. Give the two shared caches a limit, or have the spec state that they hold nothing about a child and stay. Remove the by-chance hooks. Record the last run and show it in the console (FT-C03). The crawler step moves here too (FT-B10).
+- **What to do:** One command-line entry that refuses web requests and runs every clean-up by the table in spec §15: addresses, blocks and answered requests after 90 days; daily summaries after one year (`app_usage` included); alerts and ended tasks after 90 days (D-78, D-80); traces, 5 per device (D-77); pairing IPs; the error log after 90 days (D-74); a child's installed-app list and the parent's per-app decisions after 30 days with no paired device (D-79, D-83); the two shared caches after a year without use (D-81). Remove the by-chance hooks. Record the last run and show it on a console card, which is enough for now (D-82). The crawler step joins later (FT-B10); deleted children and closed accounts are steps added by FT-D23 and FT-D24. Built by slice ד' (`slices.md`, PR 1949), in two stages.
 - **Done when:** On production the last-run time is under 24 hours old on three days in a row. No row older than its limit exists (console check).
-- **Depends on:** FT-C03 for the display · **Owner decision:** D-25, D-26. OQ-25 (how long the change history is kept; default 90 days). NEEDS OWNER (Q7): the job needs a daily cron entry on the server, which no chat may create. Will you add it in cPanel? The exact line comes with the slice.
+- **Depends on:** FT-C03 for the display · **Owner decision:** D-25, D-26. OQ-25 (how long the change history is kept; default 90 days). D-67, D-76 (Q7, ש-39, not the recommendation): the platform's deploy installs the cron line; the platform chat adds it to `deploy.yml`. No longer waits for the owner. D-77 to D-83 (ש-47 to ש-53).
 
 #### FT-D23 — Deleting a child is restorable for 30 days
 - **Priority:** P2 · **Component:** server, parent PWA
 - **Evidence:** DOC §8 [read]: `childDelete()` erases at once (`lib/children.php:69-77`). SRV §1.2: "delete all children" after release goes through `parent/api.php:141-147`. Appendix A: "changed: restorable for 30 days".
-- **What to do:** Mark the child deleted, with a date. Hide it everywhere at once. Offer "restore" in the parent's account screen for 30 days. The daily job erases it afterwards, with the logs, alerts and traces that refer to it. Whether a hidden child counts toward the quota is settled in the slice, with the spec chat.
+- **What to do:** Mark the child deleted, with a date. Hide it everywhere at once. Offer "restore" in the parent's account screen for 30 days. The daily job erases it afterwards, with the logs, alerts and traces that refer to it. A hidden child does not count toward the quota, and restoring it is refused while the quota is full (D-72). The erase after 30 days is one more step in the daily script of slice ד' (`lib/daily.php`).
 - **Done when:** Delete: gone from every list. Restore on day 29: back with its permissions. Day 31: no row refers to it.
 - **Depends on:** FT-D22, FT-D15, FT-F01 · **Owner decision:** D-26. OQ-24 (the device of a deleted child; default: freed at once, and restoring the child needs pairing again).
 
@@ -711,7 +715,7 @@ The spec says it; the code does not do it yet.
 - **Evidence:** DOC S9, §8 [read]: no code deletes an account (`lib/schema.php:19` has no such status), although the privacy page promises deletion within 30 days on request. SRV §1.1. Appendix A: "new: close an account", in the console and in the parent app.
 - **What to do:** A closed state, with a date. Closing signs the parents out and hides the account. The console can restore it for 30 days. Then the daily job erases the children and everything under them, the parents, sessions, push subscriptions, private market apps and logs, and revokes the parents' platform grant (`lib/platform.php:220`).
 - **Done when:** Test: close; restore works on day 29; after day 30 no row with that account id exists in any table.
-- **Depends on:** FT-D22, FT-D23 · **Owner decision:** D-26. OQ-29 item 2 (who may close: the parent or the developer; Assumed). OQ-24 for the devices.
+- **Depends on:** FT-D22, FT-D23 · **Owner decision:** D-26. The erase after 30 days is one more step in the daily script of slice ד'. OQ-29 item 2 (who may close: the parent or the developer; Assumed). OQ-24 for the devices.
 
 #### FT-D25 — The developer console shows names and numbers only
 - **Priority:** P2 · **Component:** server, dev console
@@ -731,8 +735,8 @@ The spec says it; the code does not do it yet.
 - **Priority:** P3 · **Component:** server, parent PWA, docs
 - **Evidence:** DOC R19, 5.7 [read]. Re-read `lib/devicesettings.php:36-40`: the comment records "Wi-Fi (owner, 2026-10-20): without a network the device cannot reach the server, and can then never be released remotely", so the key is never offered and is always sent as allowed. Spec §10 lists "Wi-Fi changes" among the settings a parent can lock.
 - **What to do:** Nothing in code until the owner chooses. Then either the spec line is corrected, or the lock is offered together with a guard against a device that can no longer be reached.
-- **Done when:** Spec and code say the same. *(Update 2026-12-10: spec §10 was corrected and now follows the 2026-10-20 rule. What remains is Q8, and recording the rule in the brief, FT-G05.)*
-- **Depends on:** — · **Owner decision:** NEEDS OWNER (Q8): on 2026-10-20 you ruled that Wi-Fi can never be locked, because a phone without a network can never be released remotely. The new spec lists Wi-Fi among the lockable settings. Does the 2026-10-20 rule stand?
+- **Done when:** Spec and code say the same. *(Update 2026-12-10: spec §10 was corrected and now follows the 2026-10-20 rule. The owner confirmed the rule, D-68; this task is closed.)*
+- **Depends on:** — · **Owner decision:** D-68 (Q8, ש-40): the rule stands; Wi-Fi is never locked.
 
 #### FT-D28 — The developer can suspend or delete a single child, from the console
 - **Priority:** P2 · **Component:** server, dev console
@@ -773,30 +777,30 @@ The spec says it; the code does not do it yet.
 
 ### E. Dead code and duplicates
 
-Deleting unused code is still a deletion, and D-4 says the owner approves each deletion separately. NEEDS OWNER
-(Q9): does that rule also cover code that nothing calls and documents that were replaced, or only parts of the
-product? Until the owner answers, each deletion in this group is listed for approval like any other.
+Deleting unused code is still a deletion. D-69 (Q9, ש-41): parts of the product are approved one by one (D-4);
+code that nothing calls and documents that were replaced (this group, and the like in groups C, F and G) are
+collected into one list, for one approval.
 
 #### FT-E01 — Server functions that nothing calls
 - **Priority:** P3 · **Component:** server
 - **Evidence:** SRV §4.1 [read]: `enforceStatus()` (`lib/enforce.php:42`, no caller at all); `requestPendingCount()` (`lib/requests.php:90`, tests only); `verifyToken()` (`lib/signing.php:54`, tests only); `openAlerts()` (`lib/alerts.php:95`, tests only); `serverUrlToken()` (`lib/signing.php:99`, tests only).
 - **What to do:** Delete the first two. Move `verifyToken()` to the test helpers. Keep `openAlerts()` and `serverUrlToken()`: FT-D16 and FT-A06 use them.
 - **Done when:** The audit's search for unreferenced functions returns nothing.
-- **Depends on:** FT-A06, FT-D16 · **Owner decision:** D-4; NEEDS OWNER (Q9, in the heading of this group).
+- **Depends on:** FT-A06, FT-D16 · **Owner decision:** D-4, D-69: in the one list for approval.
 
 #### FT-E02 — Dead values and branches on the server
 - **Priority:** P3 · **Component:** server
 - **Evidence:** SRV §4.2, §5.8 [read]: the audit kind `'check'` is filtered for (`lib/children.php:348`, `lib/activity.php:142,144`) and never written. The fallback array in `policyFor()` (`lib/db.php:418-425`) lacks every column added later, and callers patch it with defaults. `expiryState()` (`lib/accounts.php:48`) is an alias of `expiryStage()` (`lib/policy.php:417`).
 - **What to do:** Remove the filter value. Build the fallback from the schema's defaults in one place. Keep one of the two function names.
 - **Done when:** Tests pass. One function computes the stage.
-- **Depends on:** — · **Owner decision:** D-4; NEEDS OWNER (Q9, in the heading of this group).
+- **Depends on:** — · **Owner decision:** D-4, D-69: in the one list for approval.
 
 #### FT-E03 — Server paths kept only for app versions that are no longer in use
 - **Priority:** P2 · **Component:** server, android
 - **Evidence:** SRV §4.2 [read]: the heartbeat's old `seconds` path (`lib/heartbeat.php:56-60`); `upgradeBlock()` for devices that send no version header (`lib/appversion.php:174`). AND D11: the app always sends `seconds = 0` (`A/Api.kt:264-267`). AND §8: fields one side sends and the other ignores (`user.id`, `user.username`, `user.status` and `state.used_today_sec` in the permissions answer; `quota_left_sec` in the heartbeat answer); the app also sends its version and its permission bits as headers on calls that carry no token. DOC §7: old app versions treat a page-only approval as a whole-site one.
 - **What to do:** Set a minimum supported app version. Older ones get the update screen. Then delete the paths, stop sending the fields nobody reads, and send the two headers only where the server uses them.
 - **Done when:** The console shows no device below the minimum (FT-C03), and the paths are gone.
-- **Depends on:** FT-C03 · **Owner decision:** D-2 (only after every active device is updated). D-4; NEEDS OWNER (Q9, in the heading of this group).
+- **Depends on:** FT-C03 · **Owner decision:** D-2 (only after every active device is updated). D-4, D-69: in the one list for approval.
 
 #### FT-E04 — Two sets of JSON helpers, and smaller duplicates
 - **Priority:** P2 · **Component:** server
@@ -831,14 +835,14 @@ product? Until the owner answers, each deletion in this group is listed for appr
 - **Evidence:** AND §5 [read]: D3 `AppTimeMath.leftMs()` (`A/AppTimeMath.kt:41`); D4 the hidden button `@+id/pip` (`R/layout/activity_browser.xml:33-35`); D5 `R/drawable/bg_status_ok.xml` and the colour `ok_soft`; D7 `MarketMath.action(installed = true)` (`A/MarketMath.kt:67`); D9 the unused result of `AppGrants.reconcile` (`A/AppGrants.kt:29-41`); D12 `Api.check(mainFrame = false)` (`A/Api.kt:194`). The other rows of that table are in: FT-C06 (D1, D14), FT-E09 (D2), FT-D11 (D6), FT-C10 (D8, D13), FT-D08 (D10), FT-E03 (D11), FT-E10 (D15, D16).
 - **What to do:** Delete each, with its test-only use.
 - **Done when:** A search finds none of the six.
-- **Depends on:** — · **Owner decision:** D-4; NEEDS OWNER (Q9, in the heading of this group).
+- **Depends on:** — · **Owner decision:** D-4, D-69: in the one list for approval.
 
 #### FT-E09 — The device-admin declaration describes a screen lock the app never uses
 - **Priority:** P3 · **Component:** android
 - **Evidence:** AND D2, C14 [read]: `DeviceAdmin.lock()` has no caller (`A/DeviceAdmin.kt:41-43`). The only declared policy is `<force-lock/>` (`R/xml/device_admin.xml:7`). The explanation text promises "to lock the screen when needed" (`A/DeviceAdmin.kt:38`), and the comment at `device_admin.xml:2` says "screen lock only, for now".
 - **What to do:** Remove the unused function and policy, and rewrite the explanation to what the permission is really used for. Do it in the same change as FT-B29.
 - **Done when:** The declared policies equal the ones the code calls.
-- **Depends on:** FT-B29 · **Owner decision:** D-4; NEEDS OWNER (Q9, in the heading of this group).
+- **Depends on:** FT-B29 · **Owner decision:** D-4, D-69: in the one list for approval.
 
 #### FT-E10 — Stale and misplaced comments in the child app
 - **Priority:** P3 · **Component:** android
@@ -852,7 +856,7 @@ product? Until the owner answers, each deletion in this group is listed for appr
 - **Evidence:** AND §4 [read]: tiles built from rules when the server sends none (`A/Store.kt:349-355`); `SyncRules.isStale` with `issued_at = 0`; child id 0; an empty update hash; defaults when a device setting is missing (`A/Enforcer.kt:51-66`); `HomeMath.ALL`; `AppGrants.reconcile` without `temp`.
 - **What to do:** Server and app are released from one repository. Remove each fallback once the production server sends the field, or state in one comment why it stays.
 - **Done when:** Each fallback is gone or has a stated reason.
-- **Depends on:** — · **Owner decision:** D-4; NEEDS OWNER (Q9, in the heading of this group).
+- **Depends on:** — · **Owner decision:** D-4, D-69: in the one list for approval.
 
 #### FT-E12 — Four ways to take an app away from the child, with no shared list
 - **Priority:** P2 · **Component:** android
@@ -942,10 +946,10 @@ deploy, and is first tested on a copy of an old database (FT-H07).
 #### FT-F09 — The app's Android id still carries the old product name
 - **Priority:** P3 · **Component:** android
 - **Evidence:** AND §4 [read]; re-read `android/app/build.gradle.kts:16`: `applicationId = "com.mbeplus.guardedbrowser"`. It cannot change without a reinstall. DOC §6.
-- **What to do:** Nothing until the owner chooses. A rename means a new app on every device: uninstall, install, pair again, and at Full level set up Device Owner again.
+- **What to do:** Nothing. The id stays (D-70). **Closed.**
 - **Data migration:** no database change. A device migration for every phone.
 - **Done when:** Decided, and recorded in the spec.
-- **Depends on:** — · **Owner decision:** NEEDS OWNER (Q10): keep the hidden technical id `com.mbeplus.guardedbrowser` for good, or rename it now, while only your family's phones have to be set up again?
+- **Depends on:** — · **Owner decision:** D-70 (Q10, ש-42): `com.mbeplus.guardedbrowser` stays for good.
 
 #### FT-F10 — Old-product identifiers inside the app
 - **Priority:** P3 · **Component:** android
@@ -1021,9 +1025,9 @@ deploy, and is first tested on a copy of an old database (FT-H07).
 #### FT-G06 — `docs/device-matrix.md`: one matrix of level, Android version and capability
 - **Priority:** P2 · **Component:** docs
 - **Evidence:** DOC §1, O4, O5, R25, 5.10 [read]: a plan from 2026-10-22 in which every cell says "not tested". It names the wrong gesture for sending a trace (lines 53–54). The README claims device tests that no document records. Spec §16.
-- **What to do:** Rebuild it in the spec's shape, from Android 10 up, with a result, a date and a device model per cell. It is the checklist for group I.
+- **What to do:** Rebuild it in the spec's shape, from Android 7 up (D-63, D-75), with a result, a date and a device model per cell. It is the checklist for group I.
 - **Done when:** Every capability of spec §6 to §10 has a row per level and Android version.
-- **Depends on:** — · **Owner decision:** D-6, D-24. OQ-29 item 7 (a capability opens to other families only after its row is verified). OQ-20.
+- **Depends on:** — · **Owner decision:** D-6, D-63, D-75 (replacing D-24). OQ-29 item 7 (a capability opens to other families only after its row is verified). OQ-20.
 
 #### FT-G07 — `android/RELEASES.md` is not a release log
 - **Priority:** P3 · **Component:** docs
@@ -1170,21 +1174,22 @@ before the fix.
 
 The Android audit ran nothing: every statement about a phone is inferred from code (AND, header). The project's
 own documents say that no row was verified on a real device (DOC §7), and one README line says the opposite
-(DOC R25). No chat holds a phone, so each task here ends as a short checklist for the person who has the devices,
-and its result is written into the device matrix (FT-G06). A failed check becomes a new task in group B.
+(DOC R25). No chat holds a phone, so each task here ends as a short checklist that the owner runs himself (D-71);
+no phone is available now, so the whole group waits for one. Its result is written into the device matrix
+(FT-G06), which covers Android 7 and above (D-63, D-75). A failed check becomes a new task in group B.
 
 #### FT-I01 — Run the device matrix once on real phones
 - **Priority:** P1 · **Component:** android, docs
 - **Evidence:** DOC §1, §7, R25, 5.10 [read]: `docs/device-matrix.md` is a plan whose every cell says "not tested"; `docs/enforcement-audit.md:3-4` says no row was checked on a real device; README:703-707 lists everything added since 2026-10-20 as untested, and README:705 claims the owner tested updates, blocking and code transfer. The repo cannot settle it. Spec §16.
 - **What to do:** After FT-G06: run every row on at least one phone per level and per Android version in use, starting with the family's own phones. Record the result, the date and the model.
 - **Done when:** No cell of the matrix is empty.
-- **Depends on:** FT-G06 · **Owner decision:** OQ-20 (what was already checked, and on which phone; default: nothing). OQ-29 item 7. NEEDS OWNER (Q11): which phones (model and Android version) are available for these checks, and will you run them yourself from a checklist?
+- **Depends on:** FT-G06 · **Owner decision:** OQ-20 (what was already checked, and on which phone; default: nothing). OQ-29 item 7. D-71 (Q11, ש-43): no phone is available now; the owner runs the checks himself, from a written checklist, once one is. Waits for a phone.
 
-#### FT-I02 — Device Owner set-up by QR, on Android 10, 12 and 14
+#### FT-I02 — Device Owner set-up by QR, on Android 7, 10, 12 and 14
 - **Priority:** P1 · **Component:** android
 - **Evidence:** AND B14 [suspected]: the handlers Android 12 and above require are missing, so this path probably fails there (FT-D13).
 - **What to do:** On a factory-reset phone of each version: scan the set-up QR, and continue to pairing. Run it before the fix, to confirm, and after it.
-- **Done when:** The result per version is in the matrix. After FT-D13 all three end with the device card showing "Full".
+- **Done when:** The result per version is in the matrix. After FT-D13 all four end with the device card showing "Full".
 - **Depends on:** — · **Owner decision:** D-16.
 
 #### FT-I03 — Device Owner set-up from a computer
@@ -1282,7 +1287,7 @@ and its result is written into the device matrix (FT-G06). A failed check become
 | D-1 a product for other families | No single task. It sets the priority rule: a gap another family would meet is P1. |
 | D-2 active devices exist | Rule 1; FT-F01, FT-F02, FT-H03, FT-H07, FT-E03, FT-I10, and every "server first" or "app first" note |
 | D-3 the spec is the target, every gap is a task | This report; FT-G01, FT-G03 |
-| D-4 every deletion is approved separately | Rule 2; all of group C; group E (Q9); FT-F03, FT-F04, FT-F05, FT-G03, FT-G08, FT-H05; FT-A01 (Q1) |
+| D-4 every deletion is approved separately | Rule 2; all of group C; group E (D-69); FT-F03, FT-F04, FT-F05, FT-G03, FT-G08, FT-H05; FT-A01 (D-61) |
 | D-5 the core of the first release | The priorities in group D; FT-I11 |
 | D-6 two levels | FT-D11, FT-D12, FT-A07, FT-G06, FT-G09, FT-I08 |
 | D-7 self-signup with a one-month trial | FT-D01, FT-C13 |
@@ -1302,7 +1307,7 @@ and its result is written into the device matrix (FT-G06). A failed check become
 | D-21 a subdomain, later | No task for the move. FT-A06 and FT-F13 prepare it. |
 | D-22 one switch, "kiosk" retired | FT-C11, FT-F05, FT-F12 |
 | D-23 an app without approval | FT-D20, FT-I06 |
-| D-24 Android 10 and above | FT-C12, FT-G06 |
+| D-24 Android 10 and above | Replaced by D-63 and D-75 (below) |
 | D-25 retention, with a real daily clean-up | FT-D22, FT-F06, FT-G04 |
 | D-26 deletion after 30 days | FT-D23, FT-D24, FT-D22, FT-G04 |
 | D-27 the developer sees names and numbers | FT-D25, FT-A03, FT-C02, FT-C03, FT-F06, FT-H02, FT-H05, FT-G04 |
@@ -1326,7 +1331,7 @@ and its result is written into the device matrix (FT-G06). A failed check become
 | D-45 Light level requires the home screen | FT-D11, FT-A07, FT-I08 |
 | D-46 Device Owner is given up only when the parent deletes | FT-I09 |
 | D-47 always open: calls, messages, the parent's list; no session rule | FT-D02, FT-D03, FT-B15, FT-F05 |
-| D-48 the owner's own trial on a device was unstable | FT-I01, FT-I14, FT-G06; model and version still open (OQ-20, Q11) |
+| D-48 the owner's own trial on a device was unstable | FT-I01, FT-I14, FT-G06; the device is the media player (D-75); how it was set up is still open (OQ-20) |
 | D-49 report level per child stays | FT-F05 |
 | D-50 Settings blocked at Light level, with a Wi-Fi screen | FT-D29, FT-A07, FT-D11, FT-I08 |
 | D-51 the device of a deleted child is freed at once | FT-D23, FT-D24, FT-D28, FT-I12 |
@@ -1337,6 +1342,25 @@ and its result is written into the device matrix (FT-G06). A failed check become
 | D-56 the seven assumptions are confirmed | FT-D01, FT-D24, FT-D26, FT-B20, FT-D19, FT-D21, FT-I07, FT-B13, FT-G06, FT-I01 |
 | D-57 no Migdalor password, for anyone | FT-C17, FT-B12, FT-F04, FT-G08, FT-H01 |
 | D-58 to D-60 a child's Windows computer | No task here. Its own spec series; built after Android is stable. |
+| D-61 the pending rows: list, then delete | FT-A01 (slice ג') |
+| D-62 secrets in separate files in the data folder | FT-A08, FT-B11 |
+| D-63, D-75 Android 7 and above, for good | FT-C12, FT-G06, FT-I01, FT-I02 |
+| D-64 device time starts with no limit | FT-D02 |
+| D-65 about a minute, by polling | FT-D06 |
+| D-66 default "allow": a new app opens, with an alert | FT-D20, FT-I06 |
+| D-67, D-76 the platform's deploy installs the cron line | FT-D22 (slice ד'); the line itself is platform work |
+| D-68 Wi-Fi never locked | FT-D27 (closed), FT-G05 |
+| D-69 dead code and replaced documents: one list | Groups C, E, F, G |
+| D-70 the application id stays | FT-F09 (closed) |
+| D-71 no phone now; the owner runs a checklist | Group I |
+| D-72 a deleted child does not count toward the quota | FT-D23 |
+| D-73 an approval closes other site requests it opens | FT-B02 |
+| D-74, D-77 traces: 5 per device; error log 90 days | FT-B09 (slice ד'), FT-C03 |
+| D-78 alerts 90 days | FT-D22 (slice ד') |
+| D-79, D-83 the installed-app list and per-app decisions erased after 30 days with no device | FT-D22 (slice ד') |
+| D-80 ended tasks 90 days | FT-D22 (slice ד') |
+| D-81 the two caches: a year without use | FT-D22 (slice ד') |
+| D-82 the console card is enough | FT-D22 (slice ד') |
 
 ### 4.2 Spec Appendix A: every row that is Removed, Changed, Moved or New
 
@@ -1423,6 +1447,8 @@ it today (`lib/policy.php:581-589`, `Policy.kt:543-548`); no owner choice was ne
 Hebrew word for each term, each taken from `owner-brief.md`. Points 6, 7 and 9 are written in spec §11, §15 and
 §5 as **Assumed**, each with a question that the owner has not been asked yet (spec §18, points B, C and A).
 Point 7 also found that the error log has no limit at all (`lib/errors.php:24-30`).
+*(Later, 2026-12-10.)* Points A, B and C became OQ-44 to OQ-46 and were decided (D-72 to D-74, and D-77 for the
+number of traces). Points 6, 7 and 9 are closed. Point 2 is closed by D-68.
 
 1. **"Device disconnected" screen.** Spec §5 and 14.1 describe it with no mark, which by the spec's own rule means "exists today", and the example in OQ-27 says devices lock on it today. The code returns to the pairing screen and clears its store (FT-D15).
 2. **Wi-Fi.** Spec §10 lists it as lockable. The code records an owner decision of 2026-10-20 that it is never locked (FT-D27, Q8). That decision and the one on mobile data (2026-10-22) are in no brief (FT-G05).
@@ -1440,19 +1466,20 @@ Point 7 also found that the error log has no limit at all (`lib/errors.php:24-30
 
 ### 5.1 New questions
 
-Nobody has asked these yet. Each blocks the task named with it.
+All eleven were asked on 2026-12-10 (Q1 as D-61; Q2 to Q11 as ש-34 to ש-43) and all are answered (D-61 to
+D-71, with D-75 and D-76 for the follow-ups of Q3 and Q7). The tasks now name the decision.
 
 1. **Q1 (FT-A01).** The open registration let anyone on the internet add a child "waiting for approval" to your family's account. May the ones you do not recognise be deleted, after you see the list? With no answer: the registration is closed anyway, and the rows stay. **Answered 2026-12-10 (D-61): "רשימה ואז מחיקה".** He first sees the pending rows that have no device; only those are deleted, and only after he approves the list. Slice: `docs/slices.md`, slice ג'.
-2. **Q2 (FT-A08), ש-34.** Where should the server's secret keys be kept: inside the database, as today, or in separate files in the data folder? With files, a copy of the database does not carry the keys. With no answer: they stay in the database, and the page that documents them is written for that.
-3. **Q3 (FT-C12), ש-35.** Is any child's phone that is in use today running Android 9 or older? Such a phone would stop getting updates, and because updates are mandatory it could get stuck on the update screen. With no answer: the minimum version is not raised.
-4. **Q4 (FT-D02), ש-36.** On the day "device time" ships, your children's current hours and daily quota exist for the browser only. Should they become limits on the whole phone as they are, or should the phone start with no limit until you set one? Example: "16:00 to 19:00, one hour a day" would close every app outside those hours. Suggested, and assumed with no answer: start with no device limit, and keep today's values as the browser's own limit.
-5. **Q5 (FT-D06), ש-37.** While the phone stays online, how fast must a change you make arrive: within seconds, or within about a minute? Seconds need a push channel on the child's phone, such as Google's. A minute can be done by the phone asking the server regularly. With no answer: about a minute, and at once when a phone comes back online.
-6. **Q6 (FT-D20), ש-38.** You decided that an app installed without approval is blocked until you decide (D-23). The apps screen also keeps your "default for newly installed apps". When that default is "allow", is a new app open at once and you only get a notification, or is it still blocked until you decide? With no answer: blocked until you decide.
-7. **Q7 (FT-D22), ש-39.** The daily clean-up needs one scheduled entry (cron) on the server, and no chat may create it. Will you add it in cPanel when the slice is ready, or should the platform's deploy install it? Without it the clean-up keeps running by chance, and D-25 is not met.
-8. **Q8 (FT-D27), ש-40.** On 2026-10-20 you ruled that Wi-Fi can never be locked, because a phone with no network can never be released from afar. The new spec lists Wi-Fi among the settings a parent can lock. Does the earlier rule stand? With no answer: it stands, as the code already works. *(The spec line was corrected on 2026-12-10 and follows the rule.)*
-9. **Q9 (groups C, E, F, G), ש-41.** You approve each deletion separately (D-4). Does that also cover code that nothing calls and documents that were replaced, or only parts of the product? With no answer: everything is brought to you one by one, more than twenty approvals.
-10. **Q10 (FT-F09), ש-42.** The app's hidden technical id is still `com.mbeplus.guardedbrowser`, from the old product. Keep it for good, or rename it now, while only your family's phones would have to be set up again? Nobody sees it except in Android's app details. With no answer: it stays.
-11. **Q11 (FT-I01 and all of group I), ש-43.** Which phones (model and Android version) are available for the device checks, and will you run them yourself from a checklist? Fourteen tasks need a real phone, and no chat has one. With no answer: the checks wait, and with them the opening of Migdalor to another family (spec §19, step 7).
+2. **Q2 (FT-A08), ש-34.** Where should the server's secret keys be kept: inside the database, as today, or in separate files in the data folder? With files, a copy of the database does not carry the keys. With no answer: they stay in the database, and the page that documents them is written for that. **Answered (D-62): separate files in the data folder.**
+3. **Q3 (FT-C12), ש-35.** Is any child's phone that is in use today running Android 9 or older? Such a phone would stop getting updates, and because updates are mandatory it could get stuck on the update screen. With no answer: the minimum version is not raised. **Answered (D-63, D-75): yes, the media player; Android 7 and above for good. FT-C12 rewritten.**
+4. **Q4 (FT-D02), ש-36.** On the day "device time" ships, your children's current hours and daily quota exist for the browser only. Should they become limits on the whole phone as they are, or should the phone start with no limit until you set one? Example: "16:00 to 19:00, one hour a day" would close every app outside those hours. Suggested, and assumed with no answer: start with no device limit, and keep today's values as the browser's own limit. **Answered (D-64): as suggested.**
+5. **Q5 (FT-D06), ש-37.** While the phone stays online, how fast must a change you make arrive: within seconds, or within about a minute? Seconds need a push channel on the child's phone, such as Google's. A minute can be done by the phone asking the server regularly. With no answer: about a minute, and at once when a phone comes back online. **Answered (D-65): about a minute.**
+6. **Q6 (FT-D20), ש-38.** You decided that an app installed without approval is blocked until you decide (D-23). The apps screen also keeps your "default for newly installed apps". When that default is "allow", is a new app open at once and you only get a notification, or is it still blocked until you decide? With no answer: blocked until you decide. **Answered (D-66), not the recommendation: open at once, with an alert.**
+7. **Q7 (FT-D22), ש-39.** The daily clean-up needs one scheduled entry (cron) on the server, and no chat may create it. Will you add it in cPanel when the slice is ready, or should the platform's deploy install it? Without it the clean-up keeps running by chance, and D-25 is not met. **Answered (D-67, D-76), not the recommendation: the platform's deploy installs it.**
+8. **Q8 (FT-D27), ש-40.** On 2026-10-20 you ruled that Wi-Fi can never be locked, because a phone with no network can never be released from afar. The new spec lists Wi-Fi among the settings a parent can lock. Does the earlier rule stand? With no answer: it stands, as the code already works. *(The spec line was corrected on 2026-12-10 and follows the rule.)* **Answered (D-68): it stands.**
+9. **Q9 (groups C, E, F, G), ש-41.** You approve each deletion separately (D-4). Does that also cover code that nothing calls and documents that were replaced, or only parts of the product? With no answer: everything is brought to you one by one, more than twenty approvals. **Answered (D-69): one list, one approval.**
+10. **Q10 (FT-F09), ש-42.** The app's hidden technical id is still `com.mbeplus.guardedbrowser`, from the old product. Keep it for good, or rename it now, while only your family's phones would have to be set up again? Nobody sees it except in Android's app details. With no answer: it stays. **Answered (D-70): it stays.**
+11. **Q11 (FT-I01 and all of group I), ש-43.** Which phones (model and Android version) are available for the device checks, and will you run them yourself from a checklist? Fourteen tasks need a real phone, and no chat has one. With no answer: the checks wait, and with them the opening of Migdalor to another family (spec §19, step 7). **Answered (D-71): none now; the owner runs them from a checklist.**
 
 ### 5.2 The questions of `open-questions.md`, after the owner's answers of 2026-12-10
 
@@ -1461,7 +1488,7 @@ Still open:
 | Question | Default if the owner does not answer | Tasks that wait or depend |
 |---|---|---|
 | OQ-12, in part: an e-mail verification by Migdalor itself at sign-up | Yes | FT-D01 |
-| OQ-20, in part: model and Android version of the device the owner tried | Nothing counts as verified | FT-G01, FT-G06, FT-I01 (with Q11) |
+| OQ-20, in part: how Device Owner was set up on the media player the owner tried (its version is no longer needed, D-75) | Nothing counts as verified | FT-G01, FT-G06, FT-I01 |
 | OQ-27, part ג: what a disconnected device shows | None | FT-D15, FT-I12 |
 | OQ-31 a trial that ends goes through warning and grace | Yes | FT-D01, FT-D18 |
 | OQ-32 who invites another parent, and who removes one | Any parent invites; any parent removes another, never the last; the developer too | FT-D32 |
@@ -1493,10 +1520,30 @@ Answered. A task line that still names one of these is read with the decision:
 | OQ-28 the clock after a reboot offline | D-55: by level | FT-D05 unblocked; FT-B17, FT-D03, FT-I13 |
 | OQ-29 seven assumptions | D-56: all confirmed | Item 1 FT-D01 · item 2 FT-D24 · item 3 FT-D26 · item 4 FT-B20 (step 2 unblocked) · item 5 FT-D19, FT-D21, FT-I07 · item 6 FT-B13 · item 7 FT-G06, FT-I01 |
 | OQ-30 Migdalor's own password sign-in | D-57: removed for everyone | New FT-C17; FT-B12, FT-F04, FT-G08, FT-H01 |
+| OQ-34 secret keys | D-62: separate files | FT-A08 |
+| OQ-35 Android 9 or older | D-63, D-75: Android 7 and above, for good (not the recommendation, in part (b)) | FT-C12 rewritten; FT-G06, FT-I01, FT-I02 |
+| OQ-36 device time on launch day | D-64: stays the browser's limit | FT-D02 |
+| OQ-37 how fast a change arrives | D-65: about a minute | FT-D06 |
+| OQ-38 default "allow" for a new app | D-66: opens at once, with an alert (not the recommendation) | FT-D20 |
+| OQ-39 the daily cron line | D-67, D-76: the platform's deploy (not the recommendation) | FT-D22 no longer waits |
+| OQ-40 Wi-Fi never locked | D-68: stands | FT-D27 closed |
+| OQ-41 deletion approval | D-69: one list | Groups C, E, F, G |
+| OQ-42 the technical id | D-70: stays | FT-F09 closed |
+| OQ-43 phones for checks | D-71: none now; the owner, from a checklist | Group I waits for a phone |
+| OQ-44 a deleted child and the quota | D-72: not counted | FT-D23 |
+| OQ-45 an approval and other requests | D-73: other site requests close | FT-B02 |
+| OQ-46 traces and error log | D-74: per device; 90 days | FT-B09, FT-D22 |
+| OQ-47 traces per device | D-77: 5 | FT-B09 (slice ד') |
+| OQ-48 alerts | D-78: 90 days | FT-D22 (slice ד') |
+| OQ-49 what a device reported | D-79: erase all, the parent's per-app decisions too (not the recommendation) | FT-D22 (slice ד') |
+| OQ-50 ended tasks | D-80: 90 days | FT-D22 (slice ד') |
+| OQ-51 the two caches | D-81: a year without use (not the recommendation) | FT-D22 (slice ד') |
+| OQ-52 the console card | D-82: enough for now | FT-D22 (slice ד') |
+| OQ-53 when D-79 erases | D-83: after 30 days with no device | FT-D22 (slice ד') |
 
 Only OQ-27 part ג has no default; it holds back the disconnected state (FT-D15). Device time (FT-D02, FT-D03),
-the two levels (FT-D11) and offline expiry (FT-D05) no longer wait for an answer in this file; FT-D02 still
-waits for Q4.
+the two levels (FT-D11) and offline expiry (FT-D05) no longer wait for an answer in this file, and FT-D02 no
+longer waits for Q4 (D-64). Group I waits for a phone (D-71), not for an answer.
 
 ### 5.3 What the answers added, and what is still not written
 

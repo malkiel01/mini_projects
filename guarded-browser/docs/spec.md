@@ -14,8 +14,9 @@ How to read it:
 - **As built** notes state what the code does today when that differs. Evidence is in `audit-2026-12/`.
 - **Assumed** marks a small choice of this document that no decision covers. The seven of the first draft were
   confirmed by the owner (D-56) and carry that mark no longer. A new one may be added only together with a
-  question in `open-questions.md`. Three were added on 2026-12-10 (sections 5, 11 and 15); their questions are
-  listed in section 18 and wait for a number there.
+  question in `open-questions.md`. The three added on 2026-12-10 (sections 5, 11 and 15) became OQ-44 to OQ-46
+  and were decided the same day (D-72 to D-74). Two marks remain, both in section 15: they define a word of a
+  decision (D-81, D-83) that the owner did not define; section 18 lists them.
 - Behaviour with no mark exists in the code today, and no decision changed it. Appendix A lists everything that
   exists today and where this document puts it.
 - The spec is written in English by owner request. All user-facing text in the product is Hebrew, RTL.
@@ -161,7 +162,7 @@ stage.
   through the platform only; there is no password fallback for the developer either. **As built:** parents and
   developers can also sign in with Migdalor's own e-mail and password, and the first developer is set up with
   one. The removal happens only after every existing parent and developer is linked to a platform identity,
-  and, like every deletion, only with the owner's approval (D-4).
+  and, like every removal of a product part, only with the owner's approval (D-4, D-69).
 - A parent can also open the parent app inside the child app ("parent entry"), and must authenticate every
   time, through the platform; nothing of the parent's session or of the platform's may remain on the child
   device afterwards.
@@ -176,8 +177,7 @@ stage.
 
 - A parent adds a child (name only), within the account's quota.
 - A deleted child that is still inside its 30 days (3.3) does not count toward the children quota, and
-  restoring it is refused while the quota is full, with a message that says so. **Assumed**; the owner has not
-  been asked (section 18, point A). **As built:** deleting erases the child at once, so there is no such state,
+  restoring it is refused while the quota is full, with a message that says so (D-72). **As built:** deleting erases the child at once, so there is no such state,
   and the quota counts every child row of the account.
 - A device joins a child **only by pairing** (D-10): the parent app shows a one-time code as QR, valid 10
   minutes, bound to that child; the child app scans it. There is no username, no password and no registration
@@ -244,6 +244,8 @@ Rules:
 - **Any change a parent makes is applied the first moment the device is online**, without the child opening
   Migdalor and without any action by the child. The device must fetch changes in the background as soon as
   connectivity returns, at both levels.
+- While the device is online, a change reaches it within about a minute (D-65). The device asks the server on
+  a fixed interval; there is no push channel. A device that comes back online asks at once.
 - There is exactly one code path on the device that receives and applies permissions.
 - **As built:** the browser applies a separate "offline content" rule after 3 minutes without sync, and closes
   after a 1–72 hour offline window; app permissions never close offline; the
@@ -328,6 +330,8 @@ Two layers, both temporary permissions (7.1), both enforced on the device offlin
 
 Also: a parent can give a one-time bonus (minutes today) and can reset today's count.
 
+- The day device time is introduced, no device has a device-time limit. Each child's current allowed hours and
+  daily quota stay as the limit of Migdalor's browser only (D-64). The parent sets device time from there.
 - There is no "maximum continuous session" rule (D-47).
 - **As built:** a "maximum continuous session" rule exists in the browser; hours and daily quota apply only to
   Migdalor's browser; apps have a separate timer; when the
@@ -358,18 +362,19 @@ Also: a parent can give a one-time bonus (minutes today) and can reset today's c
 - When the helper fails (Play changed, no Google account, timeout): the covering screen closes Play, the child
   sees "installation did not complete", and the parent is notified. Play is never left open to the child (D-56).
 
-### 9.3 An app installed without approval (D-23)
+### 9.3 An app installed without approval (D-23, D-66)
 
-It is blocked at once, the parent is notified, and the parent chooses: approve it, or remove it from the device
-(removal is done by Migdalor at Full level; at Light level the parent is told to remove it by hand).
+- When the child's "default for newly installed apps" is "allow": the app opens at once and the parent gets an
+  alert (D-66, not the recommendation).
+- Otherwise it is blocked at once, the parent is notified, and the parent chooses: approve it, or remove it from
+  the device (removal is done by Migdalor at Full level; at Light level the parent is told to remove it by hand).
 
 ## 10. Device settings (Full level only)
 
 - The parent can lock: mobile data, tethering, Bluetooth, location, USB transfer, installing apps, unknown
   sources, uninstalling apps, accounts, VPN, camera, screenshots.
 - Wi-Fi is never lockable: without a network the device cannot reach the server, and could then never be
-  released from afar. This is an owner rule of 2026-10-20, recorded in `lib/devicesettings.php`. It is not in
-  the brief yet (`fix-tasks.md`, Q8 and FT-G05).
+  released from afar. An owner rule of 2026-10-20, confirmed in the brief (D-68).
 - Always on at Full level, not switchable: no factory reset, no safe boot, no adding users, no debugging, and
   no changing the date and time (D-55; 7.1 depends on it). **As built:** date and time is a lock the parent can
   switch off.
@@ -392,7 +397,7 @@ It is blocked at once, the parent is notified, and the parent chooses: approve i
   that also opens another pending **site** request of the same child, that request is closed as approved
   together with it, and the parent is told how many were closed. Whether the new permission opens it is judged
   by the address alone, without the time rules. A denial closes nothing else, and app and market requests are
-  never closed this way. **Assumed**; the owner has not been asked (section 18, point B).
+  never closed this way (D-73).
 - Request history is kept 90 days (D-25).
 - There is one mechanism for an approval that ends: "approve temporarily". The separate "task" approval is
   removed (D-39). **As built:** a "task" approves a page with its resources for 5–240 minutes, next to the
@@ -473,27 +478,44 @@ The console never shows addresses, history, requests or permissions of a family 
 
 There is no embedded phone preview (D-39). **As built:** an Appetize panel, configured with an empty key.
 
-## 15. Data and privacy (D-20, D-25, D-26, D-27, D-28)
+## 15. Data and privacy (D-20, D-25, D-26, D-27, D-28, D-74, D-77 to D-83)
 
 This section is the source for both the code and `privacy.html`.
 
 | Data | Kept | Seen by |
 |---|---|---|
 | Visited addresses, blocks, answered requests | 90 days | Parents of the account |
-| Daily time summaries without addresses (device, per app, per site if the parent chose full reports) | 1 year | Parents |
-| Installed-app list, per-app time, device settings state, enforcement reports | While the device is paired | Parents |
-| Change history of permissions | 90 days (D-52; as built: last 100 versions per child, with no time limit) | Parents |
+| Daily time summaries without addresses (device, per app, per site if the parent chose full reports) | 1 year (per-app summaries, `app_usage`, included) | Parents |
+| Device settings state, enforcement reports | While the device is paired | Parents |
+| A child's installed-app list (reported by the device), and the parent's per-app decisions: allowed or blocked, daily limit | Until the child has had no paired device for 30 days in a row; then all of it is erased (D-79, D-83). A device paired in between stops the count | Parents |
+| Alerts to the parent, read or not | 90 days (D-78) | Parents |
+| Ended tasks | 90 days after they ended (D-80) | Parents |
+| Change history of permissions | 90 days (D-52), except each child's newest version, which is the current state; as built: last 100 versions per child, with no time limit | Parents |
 | Search text sent to the external provider | Not stored by Migdalor beyond the 90-day log | Parents; the provider receives the text |
-| Diagnostic traces | The newest 30 in total, over all devices of all accounts, and no single device can push out another device's newest trace (**Assumed**, section 18, point C); addresses removed before the developer sees them | Developer |
-| Error log | Not set yet (section 18, point C) | Developer |
+| Shared caches: the channel of a video (`video_owner`), the content of approved sites (`search_pages`) | Until a year without use (D-81, "שנה בלי שימוש"). A `video_owner` row of a video approved for a child now is always kept | Nobody directly; they hold no data about a child |
+| Diagnostic traces | The newest 5 per device (D-74, D-77), erased with the device; addresses removed before the developer sees them | Developer |
+| Error log | 90 days (D-74) | Developer |
 | Names of parents, children, devices; counts; versions; connection state | While the account exists | Developer and parents |
 | Client IP on failed pairing attempts | Rate-limit window only (D-56) | Nobody |
 
-- **As built, traces:** the server keeps the newest 30 uploads of all devices together, with no share per
-  device, so one device that uploads 30 times removes every other device's traces (`fix-tasks.md`, FT-B09).
-  **As built, error log:** one file that grows with no limit until the developer clears it by hand.
+- **Assumed (what "use" means, D-81).** The owner chose "a year without use" and did not define use. This
+  document reads it as: a `video_owner` row is used whenever it is read (the channel check of a video, the
+  title shown to the parent, the suggestions filter); a `search_pages` row is used when it is returned in search
+  results or fetched again by the crawler. Use is recorded at most once a day per row. Rows that exist when this
+  is introduced start counting from that day, so nothing is erased in the first year. Section 18.
+- **Assumed (when the 30 days start, D-83).** The count starts at the first daily run that finds the child with
+  no paired device (up to a day after the last device was disconnected), and pairing a device resets it. So
+  the erase comes 30 to 31 days after the disconnect. Section 18.
+- **Not decided, so not erased (D-4):** the apps the parent released to a child from the market, and the
+  parent's push subscriptions. Section 18.
+- **As built:** traces: the newest 30 uploads of all devices together, with no share per device (`fix-tasks.md`,
+  FT-B09); error log: one file that grows with no limit; alerts, ended tasks and the two caches: never erased;
+  `app_usage`: erased after 30 days; the installed-app list and the per-app decisions: kept with no limit.
+  Slice ד' in `slices.md` brings all of these to the table.
 - A daily job erases what is past its time. It runs on a real schedule (cron on the server), not by chance on
-  requests.
+  requests. The cron line is installed by the platform's deploy (D-67, D-76), outside Migdalor's files; the
+  developer console shows when the job last ran and turns red when it has not run for over a day, and that is
+  enough for now (D-82).
 - Deleted children and closed accounts: erased after 30 days (3.3).
 - The parent chooses a report level per child: full (every address), summary (per site and day), or off (D-49).
 - Screen reading by the accessibility service is limited to: detecting which app is in front, protecting
@@ -502,13 +524,15 @@ This section is the source for both the code and `privacy.html`.
 
 ## 16. Platform, distribution and quality
 
-- Child app: Android 10 and above (D-24). Distributed only as an APK from Migdalor's own server (D-8), signed
-  with one fixed key, updated by itself (silently at Full level).
+- Child app: Android 7 and above (API 24), for good (D-63, D-75, replacing D-24). Any Android 7 version is
+  supported; the owner's media player is one such device. Old-version code paths stay. Distributed only as an
+  APK from Migdalor's own server (D-8), signed with one fixed key, updated by itself (silently at Full level).
+- The application id stays `com.mbeplus.guardedbrowser` for good (D-70).
 - Parent app: PWA, updated with the deploy.
 - Server: PHP 8.3 and SQLite; all runtime data under `guarded-browser/data/`.
 - The server address may move. A move is accepted by a device only when signed by the server key.
-- Secrets (signing key, push keys, provider keys): one documented location and one documented way to create
-  and rotate each.
+- Secrets (signing key, push keys, provider keys): separate files in Migdalor's data folder on the server, not
+  the database (D-62), with one documented way to create and rotate each.
 - **Nothing is called "works" until it was verified on a real device.** The spec keeps one device matrix
   (level × Android version × capability); a capability is released to other families only when its row is
   verified (D-56).
@@ -516,7 +540,8 @@ This section is the source for both the code and `privacy.html`.
   unstable: it sometimes blocked and sometimes did not, and Device Owner was lost unexpectedly. The model and
   the Android version are not known yet (OQ-20, still open for that part). So no row of the matrix counts as
   verified, and the instability he met is reproduced on a device before anything else is called stable
-  (`fix-tasks.md`, group I).
+  (`fix-tasks.md`, group I). No test phone is available now (D-71); the owner runs the device checks himself,
+  from a written checklist, when one is.
 - Automated tests cover the parent API and the console API over HTTP, not only the device API, and they stop
   the deploy when they fail (slice B in `slices.md`).
 
@@ -539,43 +564,51 @@ This section is the source for both the code and `privacy.html`.
 
 ## 18. Open questions
 
-All are in `open-questions.md` in Hebrew with an example, a recommendation and a default. Eleven more (Q1 to
-Q11) are still only in `fix-tasks.md` section 5.1 and will be moved there.
+All are in `open-questions.md` in Hebrew with an example, a recommendation and a default. Q1 to Q11 of
+`fix-tasks.md` section 5.1 were asked as D-61 and OQ-34 to OQ-43, and are all answered.
 
 | OQ | Still open | Default |
 |---|---|---|
 | 12 (part) | Does Migdalor ask a new sign-up for an e-mail verification of its own | Yes |
-| 20 (part) | Model and Android version of the device the owner tried, and how it was set up | Nothing counts as verified |
+| 20 (part) | How Device Owner was set up on the device the owner tried (the media player; its Android version is no longer needed, D-75) | Nothing counts as verified |
 | 27 (part ג) | What a disconnected device shows until it is paired again | None; the screen is not built |
 | 31 | Does a trial that ends go through warning and grace | Yes |
 | 32 | Who invites another parent, and who may remove one | Any parent invites; any parent removes another, never the last; the developer too |
 | 33 | The freeze: is the developer's suspension of a child the same freeze, and who lifts it; do phone calls and messages stay open | The same freeze, lifted only by the developer; they stay open |
 
-Raised by `fix-tasks.md` section 4.4 and not asked yet. They have no number: the spec chat gives each one its
-ש-n in `open-questions.md`. Until then this document goes by the default, marked **Assumed** where it stands.
+Raised in section 15 and not asked yet (no number). D and E are marked **Assumed** there: each reads a word of
+a decision the owner made. F has no decision behind it:
 
 | Point | Question | Default (Assumed) |
 |---|---|---|
-| A (section 5) | Does a deleted child, inside its 30 days, count toward the children quota | No; restoring is refused while the quota is full |
-| B (section 11) | When an approval also opens another pending site request of the same child, is that request closed with it | Yes, site requests only, judged without the time rules |
-| C (section 15) | Diagnostic traces: 30 in total, or a number per device; and how much of the error log is kept | 30 in total with a fair share per device; the error log is not specified until answered |
+| D (D-81) | What counts as "use" of a cache row | Any read of a `video_owner` row; a `search_pages` row returned in results or fetched again; existing rows count from the day this is introduced |
+| E (D-83) | From when the 30 days without a device are counted | From the first daily run that finds the child with no paired device; pairing resets it |
+| F (section 15) | How long the market releases of a child and the parent's push subscriptions are kept | Kept; nothing erases them |
 
 Answered on 2026-12-10, and now decisions:
 
 | OQ | D | | OQ | D | | OQ | D |
 |---|---|---|---|---|---|---|---|
-| 02 | D-34 | | 13 | D-42 | | 23 | D-50 |
-| 03 | D-35 | | 14 | D-43 | | 24 | D-51 |
-| 04 | D-36 (with D-11, D-21, D-31) | | 15 | D-33 | | 25 | D-52 |
-| 05 | D-37 | | 16 | D-44 | | 26 | D-53 |
-| 09 | D-38 | | 17 | D-45 | | 27 (א, ב) | D-54 |
-| 10 | D-39 | | 18 | D-46 | | 28 | D-55 |
-| 11 | D-40 | | 19 | D-47 | | 29 | D-56 |
-| 12 (quotas) | D-41 | | 20 (part) | D-48 | | 30 | D-57 |
-| | | | 22 | D-49 | | | |
+| 02 | D-34 | | 18 | D-46 | | 38 | D-66 |
+| 03 | D-35 | | 19 | D-47 | | 39 | D-67, D-76 |
+| 04 | D-36 (with D-11, D-21, D-31) | | 20 (part) | D-48 | | 40 | D-68 |
+| 05 | D-37 | | 22 | D-49 | | 41 | D-69 |
+| 09 | D-38 | | 23 | D-50 | | 42 | D-70 |
+| 10 | D-39 | | 24 | D-51 | | 43 | D-71 |
+| 11 | D-40 | | 25 | D-52 | | 44 | D-72 |
+| 12 (quotas) | D-41 | | 26 | D-53 | | 45 | D-73 |
+| 13 | D-42 | | 27 (א, ב) | D-54 | | 46 | D-74 |
+| 14 | D-43 | | 28 | D-55 | | 47 | D-77 |
+| 15 | D-33 | | 29 | D-56 | | 48 | D-78 |
+| 16 | D-44 | | 30 | D-57 | | 49 | D-79 |
+| 17 | D-45 | | 34 | D-62 | | 50 | D-80 |
+| | | | 35 | D-63, D-75 | | 51 | D-81 |
+| | | | 36 | D-64 | | 52 | D-82 |
+| | | | 37 | D-65 | | 53 | D-83 |
 
 D-38 (OQ-09): of the original product, only what this document describes stays. D-58 to D-60 (the Windows
-computer) answer no question; see section 1.
+computer) answer no question; see section 1. D-61 answers Q1 of `fix-tasks.md` (the pending rows of the open
+sign-up). Not the recommendation: D-66, D-75 (b), D-76, D-79, D-81.
 
 ## 19. Order of work
 
@@ -586,8 +619,10 @@ computer) answer no question; see section 1.
 4. The new model: permanent and temporary permissions, device time, immediate apply (sections 7 and 8).
 5. Two official levels in the parent app (section 6); notifications, alerts and automatic lock in the parent
    app (sections 12 and 13).
-6. Self-signup with trial; retention job and 30-day deletion.
-7. Device verification of every row in the matrix; then the first other family.
+6. Self-signup with trial; retention job (slice ד', with the cron line from the platform's deploy, D-76) and
+   30-day deletion.
+7. Device verification of every row in the matrix, by the owner from a checklist once a phone is available
+   (D-71); then the first other family.
 
 Inside steps 2 to 5, what the owner named as bothering him today goes first (D-35): setting up a device, the
 parent app, and a device whose state is unclear. The instability he met on a real device (D-48) belongs to the
@@ -601,8 +636,8 @@ Each step becomes slices with acceptance criteria after the owner approves this 
 
 Source: `audit-2026-12/audit-server.md` section 1 and `audit-2026-12/audit-android.md` section 2. "Kept" means
 the behaviour stays as it is today. "Open" means nothing is kept or removed until the owner answers; after the
-answers of 2026-12-10 no whole row is Open. "Removed" is the target: the deletion itself is approved by the
-owner one by one (D-4). The owner can strike any row.
+answers of 2026-12-10 no whole row is Open. "Removed" is the target: the deletion of a product part is approved
+by the owner one by one (D-4); dead code and replaced documents come to him in one list, for one approval (D-69). The owner can strike any row.
 
 ### Developer console
 
@@ -645,7 +680,7 @@ owner one by one (D-4). The owner can strike any row.
 | YouTube mode and the list of channels and videos, with "learn" mode | Kept | 7.4, D-39 |
 | Devices: pairing code and QR, disconnect, ask for an update, cancel | Kept | 5, 16 |
 | Reset today's time | Kept | 8 |
-| Apps: list, default for apps, default for newly installed apps, rule per app, daily limit per app | Kept; a new app without approval follows 9.3 | 9.1, D-23 |
+| Apps: list, default for apps, default for newly installed apps, rule per app, daily limit per app | Kept; a new app without approval follows 9.3 | 9.1, D-23, D-66 |
 | Managed Chrome; "browsers" screen | Kept, at Full level | 10, D-39 |
 | Market: view, release to a child, add an own app by Play link, remove | Kept | 9.2 |
 | Device settings with a state per device | Kept, offered at Full level only | 10, D-15 |
@@ -682,7 +717,7 @@ owner one by one (D-4). The owner can strike any row.
 | Managed Chrome | Kept | 10, D-39 |
 | Device Owner set-up: QR after reset, or from a computer | Kept; both must work | D-16, 6 |
 | Market with the automated install helper | Kept; failure handling added | D-30, D-56, 9.2 |
-| Detection of an app installed outside the market window; it is blocked | Changed: the parent decides | D-23, 9.3 |
+| Detection of an app installed outside the market window; it is blocked | Changed: opens with an alert when the default for new apps is "allow", otherwise blocked until the parent decides | D-23, D-66, 9.3 |
 | Self-update, mandatory, silent at Full level | Kept | 16 |
 | Offline rules: content rule after 3 minutes, browser closes after the window | Removed | D-32 |
 | Scanning an offline code from the parent | Removed | D-39 |
@@ -711,7 +746,7 @@ owner one by one (D-4). The owner can strike any row.
 |---|---|---|
 | Detection of an enforcement gap and automatic YouTube lock | Changed: visible to the parent, reversible | 13, D-19 |
 | Search crawler and index | Kept | 7.3 |
-| Cleanup of old data, run by chance on requests | Changed: a daily scheduled job | 15, D-25 |
-| Signing key, push keys and provider keys stored in the database | Changed: one documented location and procedure | 16 |
+| Cleanup of old data, run by chance on requests | Changed: a daily scheduled job | 15, D-25, D-76 |
+| Signing key, push keys and provider keys stored in the database | Changed: separate files in the data folder | 16, D-62 |
 | A server move accepted by the device without a signature | Changed: signed only | 16 |
 | Legacy per-child expiry | Removed | 3.2, D-42 |
