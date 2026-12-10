@@ -12,6 +12,10 @@ How to read it:
 - **OQ-n** marks a point the owner has not decided. The matching question is ש-n in `open-questions.md`. Nothing
   marked OQ may be built on an assumption; where a default is safe and reversible, the question says so.
 - **As built** notes state what the code does today when that differs. Evidence is in `audit-2026-12/`.
+- **Assumed** marks a small choice of this document that no decision covers. All of them are listed in OQ-29 for
+  the owner to confirm or change.
+- Behaviour with no mark exists in the code today, and no decision changed it. Appendix A lists everything that
+  exists today and where this document puts it.
 - The spec is written in English by owner request. All user-facing text in the product is Hebrew, RTL.
 
 ---
@@ -35,7 +39,11 @@ and search; YouTube by approved channels; app control with screen time and a mar
 verification.
 
 Out of the product (decided): payments (D-31), Google Play distribution (D-8), a closed native YouTube screen
-(D-11), feature tiers and modules (D-12), a child device on iOS, and the old admin panel (D-9).
+(D-11), feature tiers and modules (D-12), the old admin panel (D-9), and password login or registration on a
+child device (D-10).
+
+Not decided (OQ-04): a child device on iOS, and filtering all device traffic through a local VPN. Neither is in
+this document.
 
 Deferred, kept in mind but not built now: a dedicated subdomain (D-21).
 
@@ -70,7 +78,7 @@ The words "kiosk" and "browser mode" are retired (D-22); see 7.2.
 - A parent signs up by themself in the parent app. The account is active at once, on a **trial of one month**.
 - During or after the trial the developer sets the date the account is valid until. There is no payment flow
   (D-31); the developer extends manually in the console.
-- The developer can also create an account from the console and invite its first parent.
+- The developer can also create an account from the console and invite its first parent *(Assumed, OQ-29)*.
 - Every account has the same capabilities (D-12). The developer controls only: status, expiry date, maximum
   children, maximum devices.
 - OQ-12: what a new sign-up must prove (e-mail verification?), and the trial's default quotas.
@@ -91,7 +99,7 @@ stage.
 
 - Release reaches a device only as a message signed by the server and verified on the device. A device that
   cannot reach the server is never released for that reason.
-- There is one expiry date, on the account. No per-child expiry.
+- Expiry exists on the account. Whether a per-child expiry also exists is part of OQ-13 (proposed: no).
 - OQ-13: length of warning and grace (as built: 7 days and 3 days), and whether a trial that ends goes through
   the same stages.
 - OQ-18: at Full level, whether release also removes Device Owner automatically, or only when the parent deletes
@@ -101,8 +109,14 @@ stage.
 
 ### 3.3 Suspension and deletion (D-26)
 
-- The developer can suspend an account. A suspended account's devices keep their last permissions; parents
+- The developer acts on whole accounts, never on a single child. OQ-26 confirms this.
+- OQ-27: what suspension is for, and what the children's devices do while it lasts. **As built:** every device
+  is disconnected and locks until it is paired again.
+- The developer can suspend an account. While an account is suspended its parents
   cannot sign in.
+- An account is closed by its parent or by the developer *(Assumed, OQ-29)*.
+- A parent can pause one child. What pausing does is part of OQ-27. **As built:** it disconnects all of the
+  child's devices, which then need pairing again.
 - Deleting a child, or closing an account, is a soft delete: the data is hidden at once, can be restored for 30
   days, and is then erased completely, including logs, alerts and traces that refer to it.
 - OQ-24: what a child's device does during the 30 days after its child was deleted (proposal: unpaired and
@@ -175,13 +189,17 @@ Rules:
   a grant with an end time ("for an hour", "until Sunday"); a one-time time bonus; the time rules (allowed
   hours, daily quota).
 - Ending temporary permissions offline requires a clock the child cannot move. The device keeps a trusted
-  clock anchored to the last server time and to the device's monotonic uptime, and it must stay correct across
-  a reboot. If the trusted clock is lost, temporary permissions are treated as ended until the next sync.
+  clock anchored to the last server time and to the device's monotonic uptime.
+- OQ-28: what the device does after a reboot with no connection, when that anchor is gone. Proposal: at Full
+  level the date-and-time lock is always on, so the device clock can be trusted; at Light level, grants and
+  bonuses are treated as ended until the next sync, and the time rules follow a device clock that is never
+  allowed to move backwards.
 - **Any change a parent makes is applied the first moment the device is online**, without the child opening
   Migdalor and without any action by the child. The device must fetch changes in the background as soon as
   connectivity returns, at both levels.
 - There is exactly one code path on the device that receives and applies permissions.
-- **As built:** the browser closes after a 1–72 hour offline window; app permissions never close offline; the
+- **As built:** the browser applies a separate "offline content" rule after 3 minutes without sync, and closes
+  after a 1–72 hour offline window; app permissions never close offline; the
   trusted clock returns a past time after a reboot; background sync can lag by 15 minutes or more; a second
   code path saves permissions without applying them.
 
@@ -198,7 +216,8 @@ Per child:
 - Downloads (D-29): one switch per child. When on, a download happens inside Migdalor, only from an allowed
   site and only for file types the parent allowed. A download never leaves to an unfiltered app.
 - Content-type blocking must judge the real type of the response, not only the address ending.
-- Links that are not web pages (`tel:`, `mailto:`, app links) are refused quietly without closing the browser.
+- A link that opens another app (`tel:`, `mailto:`, app links) follows that app's permission (section 9) and
+  never closes the browser *(Assumed, OQ-29)*. **As built:** the whole browser closes with a block message.
 
 Decision order for an address, first match wins (OQ-11 confirms the two marked conflicts):
 
@@ -271,7 +290,7 @@ Also: a parent can give a one-time bonus (minutes today) and can reset today's c
   helper presses "Install" for the child. The user-facing disclosure and the privacy page describe this screen
   reading exactly.
 - When the helper fails (Play changed, no Google account, timeout): the covering screen closes Play, the child
-  sees "installation did not complete", and the parent is notified. Play is never left open to the child.
+  sees "installation did not complete", and the parent is notified. Play is never left open to the child. *(Assumed, OQ-29.)*
 
 ### 9.3 An app installed without approval (D-23)
 
@@ -312,8 +331,9 @@ Sent as push to the parent's phone and listed in the parent app:
 | Access request (site, app, market) | Yes |
 | Enforcement failure: a setting failed to apply, a required permission was removed, a bypass was detected | Yes |
 | Automatic lock after an enforcement failure (section 13) | Yes |
-| App installed without approval (9.3) | Yes |
-| New Migdalor version that needs an action on the device; market installation failed | Yes |
+| A new app was installed on the device, approved or not (9.3 covers the not-approved case) | Yes |
+| A Migdalor update is waiting and needs an action on the device | Yes |
+| A market installation failed (9.2) | Yes *(Assumed, OQ-29)* |
 | Expiry stages (3.2) | Yes |
 | Device silent for a day | **No push** (not chosen in D-18). OQ-16: still shown on the device card? |
 
@@ -325,7 +345,8 @@ developer.
 When the system detects that enforcement was broken (for example the child watched a video from a channel that
 is not approved), it closes the affected area by itself: YouTube for a YouTube gap. The parent is notified, sees
 what happened, and reopens it with one tap. Reopening restores exactly the permissions that were in force
-before the lock. The lock is recorded in the change history.
+before the lock. The lock and the reopening appear in the parent's alert list, and in the change history if
+that history is kept (OQ-10).
 
 **As built:** the lock overwrites the previous YouTube setting, is outside the history, and is visible only in
 the old admin panel.
@@ -346,6 +367,9 @@ Home (a card per child: connected, level, time today, pending requests, alerts) 
 market, time, device settings, devices, activity, change history) · Requests · Alerts · Devices and pairing ·
 Account (parents, expiry, notifications, delete).
 
+The parent can find a site to open for a child by address or by search, choose which sections the child's home
+screen shows, and ask a device to install a waiting Migdalor update.
+
 OQ-10 covers the extras built today: permission simulator, protection self-test, change history with restore,
 offline code (QR that carries settings to a device with no internet).
 
@@ -354,7 +378,7 @@ offline code (QR that carries settings to a device with no internet).
 Accounts (search, filter by status and expiry; create; approve an expiry date; extend; suspend; delete) ·
 Account (parents, children and devices by name and number, quotas, expiry) · Global domain catalog · Global
 market stock · System (app versions in the field, errors and diagnostic traces with addresses removed, health
-checks, search provider key) · Developers · DevLoop tasks.
+checks, search provider key) · Developers *(Assumed, OQ-29)* · DevLoop tasks.
 
 The console never shows addresses, history, requests or permissions of a family (D-27).
 
@@ -373,7 +397,7 @@ This section is the source for both the code and `privacy.html`.
 | Search text sent to the external provider | Not stored by Migdalor beyond the 90-day log | Parents; the provider receives the text |
 | Diagnostic traces and error log | 30 entries / rolling; addresses removed before the developer sees them | Developer |
 | Names of parents, children, devices; counts; versions; connection state | While the account exists | Developer and parents |
-| Client IP on failed pairing attempts | Rate-limit window only | Nobody |
+| Client IP on failed pairing attempts | Rate-limit window only *(Assumed, OQ-29)* | Nobody |
 
 - A daily job erases what is past its time. It runs on a real schedule (cron on the server), not by chance on
   requests.
@@ -394,7 +418,7 @@ This section is the source for both the code and `privacy.html`.
   and rotate each.
 - **Nothing is called "works" until it was verified on a real device.** The spec keeps one device matrix
   (level × Android version × capability); a capability is released to other families only when its row is
-  verified. OQ-20 asks what was already verified.
+  verified *(Assumed, OQ-29)*. OQ-20 asks what was already verified.
 - Automated tests cover the parent API and the console API over HTTP, not only the device API, and they stop
   the deploy when they fail (slice B in `slices.md`).
 
@@ -422,11 +446,12 @@ All are in `open-questions.md` in Hebrew with an example, a recommendation and a
 | OQ | Topic |
 |---|---|
 | 02, 03 | The owner's acceptance test; what bothers the owner today |
+| 04 | A child device on iOS; filtering all device traffic through a VPN |
 | 05 | `restricted` during development |
 | 09 | What from the original product is obsolete in the owner's eyes |
 | 10 | Keep or drop each built extra: temporary "task" approval, change history and restore, simulator, self-test, offline code, managed Chrome, YouTube learn mode, Google search option, browser extras, phone preview in the console |
 | 11 | Two conflicts in the decision order |
-| 12, 13 | Sign-up requirements and trial quotas; warning and grace lengths |
+| 12, 13 | Sign-up requirements and trial quotas; warning and grace lengths; per-child expiry |
 | 14, 15 | More than one parent; how parents of other families sign in |
 | 16 | Silent device: shown without push? |
 | 17 | Light level: is Migdalor required as the home screen |
@@ -437,6 +462,10 @@ All are in `open-questions.md` in Hebrew with an example, a recommendation and a
 | 23 | Android Settings at Light level |
 | 24 | Device of a deleted child during the 30 days |
 | 25 | How long the change history is kept |
+| 26 | The developer's authority over a single child |
+| 27 | What suspending an account is for and what devices do; pausing one child |
+| 28 | The device clock after a reboot with no connection |
+| 29 | Seven small assumptions to confirm |
 
 ## 19. Order of work
 
@@ -450,3 +479,117 @@ All are in `open-questions.md` in Hebrew with an example, a recommendation and a
 7. Device verification of every row in the matrix; then the first other family.
 
 Each step becomes slices with acceptance criteria after the owner approves this document.
+
+---
+
+## Appendix A — What exists today and where this document puts it
+
+Source: `audit-2026-12/audit-server.md` section 1 and `audit-2026-12/audit-android.md` section 2. "Kept" means
+the behaviour stays as it is today. "Open" means nothing is kept or removed until the owner answers. The owner
+can strike any row.
+
+### Developer console
+
+| Exists today | Target | See |
+|---|---|---|
+| First-developer set-up, password sign-in, platform sign-in and linking | Kept | 4 |
+| Invite another developer | Kept; listing and removing developers is added *(Assumed)* | 14.3, OQ-29 |
+| Account list and account detail, names and counters only | Kept | 14.3, D-27 |
+| Create an account with its first parent | Kept *(Assumed)* | 3.1, OQ-29 |
+| Per-account enforcement level and modules | Removed | D-12 |
+| Per-account quotas, expiry date, name, note | Kept | 3.1 |
+| Account status `pending` | Removed: a sign-up is active at once | D-7 |
+| Suspend an account (signs parents out, disconnects every device) | Open | OQ-27 |
+| Extend an account by months | Kept | 3.2 |
+| Add, reset, remove a parent; invite a parent to the platform | Open | OQ-14, OQ-15 |
+| System overview, search-provider key, run the crawler now | Kept | 14.3 |
+| Embedded phone preview (no key is configured) | Open | OQ-10 |
+| Not there today | New: parent self-signup with trial; close an account; global domain catalog; market stock; errors and traces; DevLoop | 3.1, 3.3, 14.3 |
+
+### Parent app
+
+| Exists today | Target | See |
+|---|---|---|
+| Sign-in by password, or by platform identity with linking | Open | OQ-15 |
+| Children list and the child sheet | Kept | 14.2 |
+| Add a child, which generates a username and a password; set a new password | Changed: name only, no credentials | D-10, 5 |
+| Delete a child | Changed: restorable for 30 days | D-26 |
+| Pause and reactivate a child (disconnects its devices) | Open | OQ-27 |
+| Default (only approved / everything except), site rules, categories, content types, ad blocking | Kept | 7.2 |
+| "Mode": kiosk or browser | Changed: one switch, "the child can type an address" | D-22 |
+| Allowed days and hours, daily quota, for the browser only | Changed: they apply to the whole device | D-14, 8 |
+| Maximum continuous session | Open | OQ-19 |
+| Offline window (1–72 hours) and "offline content" rule | Removed | D-32 |
+| Download switch (hands the file to another app) | Changed: filtered download inside Migdalor | D-29 |
+| Search engine choice, own or Google | Open | OQ-10 |
+| Home-screen sections of the child; maximum devices per child; time zone | Kept | 14.2, 5 |
+| YouTube mode and the list of channels and videos | Kept; "learn" mode is open | 7.4, OQ-10 |
+| Devices: pairing code and QR, disconnect, ask for an update, cancel | Kept | 5, 16 |
+| Reset today's time | Kept | 8 |
+| Apps: list, default for apps, default for newly installed apps, rule per app, daily limit per app | Kept; a new app without approval follows 9.3 | 9.1, D-23 |
+| Managed Chrome; "browsers" screen | Open | OQ-10 |
+| Market: view, release to a child, add an own app by Play link, remove | Kept | 9.2 |
+| Device settings with a state per device | Kept, offered at Full level only | 10, D-15 |
+| Offline code (QR that carries settings to a device) | Open | OQ-10 |
+| Activity report for 7 or 30 days | Kept | 14.2 |
+| Report level per child | Open | OQ-22 |
+| Access requests for a site, an app, a market app | Kept; deciding one decides only that one | 11 |
+| Push notifications, for requests only | Changed: more events | 12, D-18 |
+| Simulator; protection self-test; change history with restore; "task" approval | Open | OQ-10 |
+| Find a site to open, by address or by search | Kept | 14.2 |
+| After release: delete all children | Kept | 3.2 |
+| Not there today | New: alerts and the automatic lock, with reopening; enforcement level shown per device; one-time time bonus; close the account | 12, 13, 6, 8, 3.3 |
+
+### Child app
+
+| Exists today | Target | See |
+|---|---|---|
+| Pairing by a one-time code | Kept; the only way in | 5, D-10 |
+| Sign-in by username and password; registration call on the server | Removed | D-10 |
+| Set-up gate: five permissions, all required before Migdalor opens | Changed: what is required depends on the level | 6 |
+| Home screen with sections; can be the phone's launcher | Kept; whether required at Light level is open | 14.1, OQ-17 |
+| Browser enforcement, checked on the device and confirmed by the server | Kept | 7.2 |
+| Address bar, by "mode" | Changed | D-22 |
+| Hours, daily quota and session rule, inside the browser only | Changed: device time | D-14, 8 |
+| YouTube filtering inside the browser | Kept | 7.4 |
+| Search | Kept | 7.3 |
+| Request access to a blocked site | Kept | 11 |
+| Parent entry inside the app | Kept; no parent session may stay on the device | 4 |
+| Blocking apps: soft by accessibility, hard by Device Owner; hiding | Kept, per level | 6, 9.1 |
+| Request to open a blocked app; temporary grant with a local end time | Kept | 11, 7.1 |
+| Daily time per app | Kept | 8 |
+| Device settings applied and read back; fixed protections at Full level | Kept | 10 |
+| Managed Chrome | Open | OQ-10 |
+| Device Owner set-up: QR after reset, or from a computer | Kept; both must work | D-16, 6 |
+| Market with the automated install helper | Kept; failure handling added *(Assumed)* | D-30, 9.2 |
+| Detection of an app installed outside the market window; it is blocked | Changed: the parent decides | D-23, 9.3 |
+| Self-update, mandatory, silent at Full level | Kept | 16 |
+| Offline rules: content rule after 3 minutes, browser closes after the window | Removed | D-32 |
+| Scanning an offline code from the parent | Open | OQ-10 |
+| Signed release when the subscription ends | Kept | 3.2, D-17 |
+| Protection self-test | Open | OQ-10 |
+| Reports to the server: enforcement, installed apps, usage, update state | Kept | 10, 15 |
+| Diagnostic trace upload | Kept | 15 |
+| Browser extras: bookmarks, find in page, text size, desktop site, translate, dark mode, floating window | Open | OQ-10 |
+| Not there today | New: device time; changes applied the moment the device is online; filtered downloads | 8, 7.1, 7.2 |
+
+### Old admin panel (all of it goes, D-9)
+
+| Exists today | Target | See |
+|---|---|---|
+| Approve, suspend, activate, delete any child; disconnect a device; reset a quota | Removed | D-9, OQ-26 |
+| Permission editor (already refuses every save) and audit viewer | Removed | D-9 |
+| Alerts list, with reopening of YouTube | Moved to the parent app | 12, 13, D-19 |
+| Global domain catalog; global market stock | Moved to the developer console | 14.3 |
+| Health page, error log, diagnostic traces | Moved to the developer console | 14.3 |
+
+### Server
+
+| Exists today | Target | See |
+|---|---|---|
+| Detection of an enforcement gap and automatic YouTube lock | Changed: visible to the parent, reversible | 13, D-19 |
+| Search crawler and index | Kept | 7.3 |
+| Cleanup of old data, run by chance on requests | Changed: a daily scheduled job | 15, D-25 |
+| Signing key, push keys and provider keys stored in the database | Changed: one documented location and procedure | 16 |
+| A server move accepted by the device without a signature | Changed: signed only | 16 |
+| Legacy per-child expiry | Open (proposed: removed) | OQ-13 |
