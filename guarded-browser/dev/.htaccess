@@ -1,0 +1,5 @@
+# קבצים בודדים בלבד: שאר התיקייה (הקונסולה, api.php, appetize.json) מוגש כרגיל.
+# בלי RewriteEngine (היה מבטל את כללי השער).
+<FilesMatch "^(audit\.md|open-items\.json)$">
+    Require all denied
+</FilesMatch>
