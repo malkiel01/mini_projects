@@ -14,7 +14,8 @@ How to read it:
 - **As built** notes state what the code does today when that differs. Evidence is in `audit-2026-12/`.
 - **Assumed** marks a small choice of this document that no decision covers. The seven of the first draft were
   confirmed by the owner (D-56) and carry that mark no longer. A new one may be added only together with a
-  question in `open-questions.md`.
+  question in `open-questions.md`. Three were added on 2026-12-10 (sections 5, 11 and 15); their questions are
+  listed in section 18 and wait for a number there.
 - Behaviour with no mark exists in the code today, and no decision changed it. Appendix A lists everything that
   exists today and where this document puts it.
 - The spec is written in English by owner request. All user-facing text in the product is Hebrew, RTL.
@@ -61,21 +62,28 @@ change needs an orderly migration that keeps a paired device working across the 
 
 One name per concept. Code, UI and documents use these and no others.
 
-| Term | Meaning | Names to retire |
-|---|---|---|
-| Account | One family. Holds parents, children, quotas, expiry. | tenant |
-| Parent | An adult who manages one account. | admin, manager, `users.is_admin` |
-| Developer | The service operator. | system admin, מנהל מערכת as a separate role from developer |
-| Child | A profile inside an account. Owns the permissions. | user, username, profile |
-| Device | One Android device paired to one child. | — |
-| Permission | Anything a parent opens or closes for a child. | policy rule, posture, mode |
-| Permanent permission | A permission with no end time. | — |
-| Temporary permission | A permission that ends by itself: a grant with an end time, a one-time time bonus, or a time rule (hours, daily quota). | task, temp, grant (as separate concepts) |
-| Full level | Device is Device Owner. | owner mode, kiosk, hermetic |
-| Light level | Device is not Device Owner; Migdalor uses accessibility and the home-screen role. | soft, no_owner |
-| Market | The list of apps a parent may release to a child. | store |
-| Release | End-of-subscription state in which the device is freed. | released, expired |
-| Freeze | A block of everything on one child's devices, set by a parent or by the developer, without unpairing (D-54). | pause, suspend (of a child) |
+| Term | Hebrew, in every interface | Meaning | Names to retire |
+|---|---|---|---|
+| Account | חשבון | One family. Holds parents, children, quotas, expiry. | tenant |
+| Parent | הורה | An adult who manages one account. | admin, manager, מנהל, `users.is_admin` |
+| Developer | מפתח | The service operator. | system admin, מנהל מערכת as a separate role from developer |
+| Child | ילד | A profile inside an account. Owns the permissions. | user, username, profile, משתמש |
+| Device | מכשיר | One Android device paired to one child. | — |
+| Permission | הרשאה | Anything a parent opens or closes for a child. | policy rule, posture, mode |
+| Permanent permission | הרשאה קבועה | A permission with no end time. | — |
+| Temporary permission | הרשאה זמנית | A permission that ends by itself: a grant with an end time, a one-time time bonus, or a time rule (hours, daily quota). | task, temp, grant (as separate concepts) |
+| Full level | רמה מלאה | Device is Device Owner. | owner mode, kiosk, hermetic |
+| Light level | רמה קלה | Device is not Device Owner; Migdalor uses accessibility and the home-screen role. | soft, no_owner |
+| Market | מרקט | The list of apps a parent may release to a child. | store, חנות |
+| Release | שחרור | End-of-subscription state in which the device is freed. | released, expired |
+| Freeze | הקפאה | A block of everything on one child's devices, set by a parent or by the developer, without unpairing (D-54). | pause, suspend (of a child), השהיה |
+
+The Hebrew column is the one word each interface shows for the term (parent app, child app, developer
+console). Each word is the one `owner-brief.md` uses for it: הרשאה, קבועה and זמנית are the owner's own words
+(D-32); רמה מלאה and רמה קלה come from D-6 and D-45, מרקט from D-5 and D-30, שחרור from D-17, הקפאה from D-54;
+the first five are the words of the brief throughout. **As built:** the interfaces mix them with other words:
+the parent app shows "חנות" next to "מרקט" and "מנהל" for a parent, and it has no screen text for the levels or
+for the freeze yet (`fix-tasks.md`, FT-G11, FT-F11, FT-F12).
 
 The words "kiosk" and "browser mode" are retired (D-22); see 7.2.
 
@@ -167,6 +175,10 @@ stage.
 ## 5. Children and devices
 
 - A parent adds a child (name only), within the account's quota.
+- A deleted child that is still inside its 30 days (3.3) does not count toward the children quota, and
+  restoring it is refused while the quota is full, with a message that says so. **Assumed**; the owner has not
+  been asked (section 18, point A). **As built:** deleting erases the child at once, so there is no such state,
+  and the quota counts every child row of the account.
 - A device joins a child **only by pairing** (D-10): the parent app shows a one-time code as QR, valid 10
   minutes, bound to that child; the child app scans it. There is no username, no password and no registration
   on the device.
@@ -265,14 +277,21 @@ Decision order for an address, first match wins. The two conflicts the owner dec
 6. Device time is over or outside allowed hours → block (section 8).
 7. Blocked content type → block, **also on a site the parent allowed** *(D-40 א)*.
 8. Explicit allow rule → allow.
-9. Category rule → allow or block.
-10. The child's default.
+9. A YouTube address → the child's YouTube permissions decide, allow or block (7.4). The decision is final:
+   a YouTube address never reaches the two steps below.
+10. Category rule → allow or block.
+11. The child's default.
 
 **As built:** device time is judged before the temporary grant, so a grant does not open anything once time is
-over. Both engines also have a YouTube step and an exception for Google search pages, and this list does not
-place them. The YouTube step stays (section 7.4), and its place in the order is set before the slices for this
-section are written (`fix-tasks.md`, FT-D07). The Google-search exception goes together with the "search with
-Google" option (7.3, D-39).
+over. Both engines also have an exception for Google search pages, between the content type and the explicit
+allow rule; it has no line here because it goes together with the "search with Google" option (7.3, D-39;
+`fix-tasks.md`, FT-C16).
+
+The YouTube step (9) sits where both engines have it today: after the explicit rules and the content type,
+before the categories. No decision moved it. What follows from that place, also as today: an explicit block
+rule on a YouTube address, a blocked content type and the time rules win over the YouTube permissions; an
+explicit allow rule on a YouTube address opens it without the channel check; categories and the child's
+default never apply to YouTube, also when YouTube is off for the child.
 
 The server and the device run the same order from one shared set of test cases. The order is documented in one
 place only: here.
@@ -369,13 +388,20 @@ It is blocked at once, the parent is notified, and the parent chooses: approve i
 - The parent gets a notification and decides: deny; approve permanently; approve temporarily (with an end time).
   For a site: this address, or the whole site.
 - An approval reaches the device immediately when online (7.1) and the page or app opens by itself.
-- Deciding one request decides that request only.
+- Deciding one request decides that request only, with one exception. When an approval creates a permission
+  that also opens another pending **site** request of the same child, that request is closed as approved
+  together with it, and the parent is told how many were closed. Whether the new permission opens it is judged
+  by the address alone, without the time rules. A denial closes nothing else, and app and market requests are
+  never closed this way. **Assumed**; the owner has not been asked (section 18, point B).
 - Request history is kept 90 days (D-25).
 - There is one mechanism for an approval that ends: "approve temporarily". The separate "task" approval is
   removed (D-39). **As built:** a "task" approves a page with its resources for 5–240 minutes, next to the
   temporary approval.
-- **As built:** approving one request while the child is outside allowed hours marks all pending requests
-  approved without creating any permission.
+- **As built:** after every approval the server judges all other pending requests of that child again, of
+  every kind, and marks approved each one that is now allowed. A request that is blocked only by the time rules
+  counts as allowed there, and time is judged before the address. So approving one request while the child is
+  outside allowed hours marks all pending requests approved, app and market requests included, without
+  creating any permission (`fix-tasks.md`, FT-B02).
 
 ## 12. Notifications to the parent (D-18)
 
@@ -458,10 +484,14 @@ This section is the source for both the code and `privacy.html`.
 | Installed-app list, per-app time, device settings state, enforcement reports | While the device is paired | Parents |
 | Change history of permissions | 90 days (D-52; as built: last 100 versions per child, with no time limit) | Parents |
 | Search text sent to the external provider | Not stored by Migdalor beyond the 90-day log | Parents; the provider receives the text |
-| Diagnostic traces and error log | 30 entries / rolling; addresses removed before the developer sees them | Developer |
+| Diagnostic traces | The newest 30 in total, over all devices of all accounts, and no single device can push out another device's newest trace (**Assumed**, section 18, point C); addresses removed before the developer sees them | Developer |
+| Error log | Not set yet (section 18, point C) | Developer |
 | Names of parents, children, devices; counts; versions; connection state | While the account exists | Developer and parents |
 | Client IP on failed pairing attempts | Rate-limit window only (D-56) | Nobody |
 
+- **As built, traces:** the server keeps the newest 30 uploads of all devices together, with no share per
+  device, so one device that uploads 30 times removes every other device's traces (`fix-tasks.md`, FT-B09).
+  **As built, error log:** one file that grows with no limit until the developer clears it by hand.
 - A daily job erases what is past its time. It runs on a real schedule (cron on the server), not by chance on
   requests.
 - Deleted children and closed accounts: erased after 30 days (3.3).
@@ -520,6 +550,15 @@ Q11) are still only in `fix-tasks.md` section 5.1 and will be moved there.
 | 31 | Does a trial that ends go through warning and grace | Yes |
 | 32 | Who invites another parent, and who may remove one | Any parent invites; any parent removes another, never the last; the developer too |
 | 33 | The freeze: is the developer's suspension of a child the same freeze, and who lifts it; do phone calls and messages stay open | The same freeze, lifted only by the developer; they stay open |
+
+Raised by `fix-tasks.md` section 4.4 and not asked yet. They have no number: the spec chat gives each one its
+ש-n in `open-questions.md`. Until then this document goes by the default, marked **Assumed** where it stands.
+
+| Point | Question | Default (Assumed) |
+|---|---|---|
+| A (section 5) | Does a deleted child, inside its 30 days, count toward the children quota | No; restoring is refused while the quota is full |
+| B (section 11) | When an approval also opens another pending site request of the same child, is that request closed with it | Yes, site requests only, judged without the time rules |
+| C (section 15) | Diagnostic traces: 30 in total, or a number per device; and how much of the error log is kept | 30 in total with a fair share per device; the error log is not specified until answered |
 
 Answered on 2026-12-10, and now decisions:
 
@@ -613,7 +652,7 @@ owner one by one (D-4). The owner can strike any row.
 | Offline code (QR that carries settings to a device) | Removed | 14.2, D-39 |
 | Activity report for 7 or 30 days | Kept | 14.2 |
 | Report level per child | Kept | 15, D-49 |
-| Access requests for a site, an app, a market app | Kept; deciding one decides only that one | 11 |
+| Access requests for a site, an app, a market app | Kept. Changed: an approval closes with it only other site requests that the new permission opens (Assumed) | 11 |
 | Push notifications, for requests only | Changed: more events | 12, D-18 |
 | Simulator; protection self-test; change history with restore | Kept; the history is kept 90 days | 14.2, D-39, D-52 |
 | "Task" approval | Removed: "approve temporarily" is the one mechanism | 11, D-39 |
