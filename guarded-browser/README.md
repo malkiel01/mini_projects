@@ -693,6 +693,8 @@ Brave, אותו מפתח של חיפוש הילדים) או כתובת. לכל �
 | חוזה | `tests/api_contract.php` (שרת `php -S` אמיתי, בקשות HTTP), `tests/sw.mjs` (ה-service worker האמיתי) | צורת התשובות שהמכשיר וההורה מקבלים | איך המכשיר מגיב להן בפועל |
 | מכשיר | **אין אוטומציה.** תכנית: `docs/device-matrix.md`; מצב כל הגדרה: `docs/enforcement-audit.md` | — | — |
 
+**הבדיקות עוצרות את הפריסה:** שלב הפריסה מריץ `tests/run.sh` (יחידה, אינטגרציה, חוזה) ובדיקה אחת שנכשלת עוצרת אותו. מקומית: `bash guarded-browser/tests/run.sh` — שורת סיכום לכל רמה, ויציאה בכישלון עם שם הקובץ שנכשל.
+
 ```
 for t in guarded-browser/tests/*.php; do php "$t"; done   # כל בדיקות השרת
 node guarded-browser/tests/sw.mjs                           # ה-service worker
