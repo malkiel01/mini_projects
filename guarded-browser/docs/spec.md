@@ -15,8 +15,8 @@ How to read it:
 - **Assumed** marks a small choice of this document that no decision covers. The seven of the first draft were
   confirmed by the owner (D-56) and carry that mark no longer. A new one may be added only together with a
   question in `open-questions.md`. The three added on 2026-12-10 (sections 5, 11 and 15) became OQ-44 to OQ-46
-  and were decided the same day (D-72 to D-74). Two marks remain, both in section 15: they define a word of a
-  decision (D-81, D-83) that the owner did not define; section 18 lists them.
+  and were decided the same day (D-72 to D-74). The two marks of section 15 that followed became D-84 and D-85.
+  No Assumed mark remains.
 - Behaviour with no mark exists in the code today, and no decision changed it. Appendix A lists everything that
   exists today and where this document puts it.
 - The spec is written in English by owner request. All user-facing text in the product is Hebrew, RTL.
@@ -478,7 +478,7 @@ The console never shows addresses, history, requests or permissions of a family 
 
 There is no embedded phone preview (D-39). **As built:** an Appetize panel, configured with an empty key.
 
-## 15. Data and privacy (D-20, D-25, D-26, D-27, D-28, D-74, D-77 to D-83)
+## 15. Data and privacy (D-20, D-25, D-26, D-27, D-28, D-74, D-77 to D-86)
 
 This section is the source for both the code and `privacy.html`.
 
@@ -498,16 +498,15 @@ This section is the source for both the code and `privacy.html`.
 | Names of parents, children, devices; counts; versions; connection state | While the account exists | Developer and parents |
 | Client IP on failed pairing attempts | Rate-limit window only (D-56) | Nobody |
 
-- **Assumed (what "use" means, D-81).** The owner chose "a year without use" and did not define use. This
-  document reads it as: a `video_owner` row is used whenever it is read (the channel check of a video, the
+- **What "use" means (D-81, D-84).** A `video_owner` row is used whenever it is read (the channel check of a video, the
   title shown to the parent, the suggestions filter); a `search_pages` row is used when it is returned in search
   results or fetched again by the crawler. Use is recorded at most once a day per row. Rows that exist when this
-  is introduced start counting from that day, so nothing is erased in the first year. Section 18.
-- **Assumed (when the 30 days start, D-83).** The count starts at the first daily run that finds the child with
+  is introduced start counting from that day, so nothing is erased in the first year.
+- **When the 30 days start (D-83, D-85).** The count starts at the first daily run that finds the child with
   no paired device (up to a day after the last device was disconnected), and pairing a device resets it. So
-  the erase comes 30 to 31 days after the disconnect. Section 18.
-- **Not decided, so not erased (D-4):** the apps the parent released to a child from the market, and the
-  parent's push subscriptions. Section 18.
+  the erase comes 30 to 31 days after the disconnect.
+- The apps the parent released to a child from the market, and the parent's push subscriptions: kept while the
+  child and the account exist (D-86).
 - **As built:** traces: the newest 30 uploads of all devices together, with no share per device (`fix-tasks.md`,
   FT-B09); error log: one file that grows with no limit; alerts, ended tasks and the two caches: never erased;
   `app_usage`: erased after 30 days; the installed-app list and the per-app decisions: kept with no limit.
@@ -576,15 +575,6 @@ All are in `open-questions.md` in Hebrew with an example, a recommendation and a
 | 32 | Who invites another parent, and who may remove one | Any parent invites; any parent removes another, never the last; the developer too |
 | 33 | The freeze: is the developer's suspension of a child the same freeze, and who lifts it; do phone calls and messages stay open | The same freeze, lifted only by the developer; they stay open |
 
-Raised in section 15 and not asked yet (no number). D and E are marked **Assumed** there: each reads a word of
-a decision the owner made. F has no decision behind it:
-
-| Point | Question | Default (Assumed) |
-|---|---|---|
-| D (D-81) | What counts as "use" of a cache row | Any read of a `video_owner` row; a `search_pages` row returned in results or fetched again; existing rows count from the day this is introduced |
-| E (D-83) | From when the 30 days without a device are counted | From the first daily run that finds the child with no paired device; pairing resets it |
-| F (section 15) | How long the market releases of a child and the parent's push subscriptions are kept | Kept; nothing erases them |
-
 Answered on 2026-12-10, and now decisions:
 
 | OQ | D | | OQ | D | | OQ | D |
@@ -605,6 +595,9 @@ Answered on 2026-12-10, and now decisions:
 | | | | 35 | D-63, D-75 | | 51 | D-81 |
 | | | | 36 | D-64 | | 52 | D-82 |
 | | | | 37 | D-65 | | 53 | D-83 |
+| | | | | | | 54 | D-84 |
+| | | | | | | 55 | D-85 |
+| | | | | | | 56 | D-86 |
 
 D-38 (OQ-09): of the original product, only what this document describes stays. D-58 to D-60 (the Windows
 computer) answer no question; see section 1. D-61 answers Q1 of `fix-tasks.md` (the pending rows of the open
@@ -687,7 +680,7 @@ by the owner one by one (D-4); dead code and replaced documents come to him in o
 | Offline code (QR that carries settings to a device) | Removed | 14.2, D-39 |
 | Activity report for 7 or 30 days | Kept | 14.2 |
 | Report level per child | Kept | 15, D-49 |
-| Access requests for a site, an app, a market app | Kept. Changed: an approval closes with it only other site requests that the new permission opens (Assumed) | 11 |
+| Access requests for a site, an app, a market app | Kept. Changed: an approval closes with it only other site requests that the new permission opens (D-73) | 11 |
 | Push notifications, for requests only | Changed: more events | 12, D-18 |
 | Simulator; protection self-test; change history with restore | Kept; the history is kept 90 days | 14.2, D-39, D-52 |
 | "Task" approval | Removed: "approve temporarily" is the one mechanism | 11, D-39 |

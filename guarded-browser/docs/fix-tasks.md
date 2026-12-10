@@ -9,7 +9,7 @@ added (FT-C14 to FT-C17, FT-D28 to FT-D32), and the tasks that waited for an ans
 A task line may still name an OQ that has been answered: section 5.2 gives the decision for each, and the
 decision is what binds.
 
-**Updated again 2026-12-10, after D-61 to D-83** (Q1 to Q11 of section 5.1, OQ-34 to OQ-53). No task was added
+**Updated again 2026-12-10, after D-61 to D-86** (Q1 to Q11 of section 5.1, OQ-34 to OQ-56). No task was added
 or removed. FT-C12 was rewritten (Android 7 stays, D-63, D-75); FT-A08, FT-B09, FT-B13, FT-D02, FT-D06, FT-D20,
 FT-D22, FT-D23, FT-D24, FT-D27, FT-F09, FT-G06, FT-I01, FT-I02 and the head of groups E and I now name the
 decision instead of a question. Slice ד' (`slices.md`, PR 1949) builds FT-D22 and closes FT-B09.
@@ -1361,6 +1361,9 @@ no phone is available now, so the whole group waits for one. Its result is writt
 | D-80 ended tasks 90 days | FT-D22 (slice ד') |
 | D-81 the two caches: a year without use | FT-D22 (slice ד') |
 | D-82 the console card is enough | FT-D22 (slice ד') |
+| D-84 "use" of a cache row is any read or re-crawl | FT-D22 (slice ד') |
+| D-85 the 30 days count from the first daily run with no device | FT-D22 (slice ד') |
+| D-86 market releases and push subscriptions kept while child and account exist | FT-D22 (nothing erased), FT-D23, FT-D24 |
 
 ### 4.2 Spec Appendix A: every row that is Removed, Changed, Moved or New
 
@@ -1540,6 +1543,9 @@ Answered. A task line that still names one of these is read with the decision:
 | OQ-51 the two caches | D-81: a year without use (not the recommendation) | FT-D22 (slice ד') |
 | OQ-52 the console card | D-82: enough for now | FT-D22 (slice ד') |
 | OQ-53 when D-79 erases | D-83: after 30 days with no device | FT-D22 (slice ד') |
+| OQ-54 "use" of a cache row | D-84: any read or re-crawl | FT-D22 (slice ד') |
+| OQ-55 start of the 30 days | D-85: first daily run; pairing resets | FT-D22 (slice ד') |
+| OQ-56 market releases, push subscriptions | D-86: while the child and the account exist | FT-D22, FT-D23, FT-D24 |
 
 Only OQ-27 part ג has no default; it holds back the disconnected state (FT-D15). Device time (FT-D02, FT-D03),
 the two levels (FT-D11) and offline expiry (FT-D05) no longer wait for an answer in this file, and FT-D02 no
