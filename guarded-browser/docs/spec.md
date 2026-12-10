@@ -81,7 +81,9 @@ The words "kiosk" and "browser mode" are retired (D-22); see 7.2.
 - The developer can also create an account from the console and invite its first parent *(Assumed, OQ-29)*.
 - Every account has the same capabilities (D-12). The developer controls only: status, expiry date, maximum
   children, maximum devices.
-- OQ-12: what a new sign-up must prove (e-mail verification?), and the trial's default quotas.
+- Sign-up starts from a platform identity (D-33, section 4). What it takes to get one is decided by the
+  platform, not by this app.
+- OQ-12: what Migdalor asks of a new sign-up beyond that (e-mail verification?), and the trial's default quotas.
 - **As built:** no parent self-signup exists; accounts are created only by the developer. `level_max` and
   `modules` exist per account and are partly enforced.
 
@@ -123,15 +125,19 @@ stage.
 
 ## 4. Parents and sign-in
 
-- A parent signs in to the parent app. A parent can also open the parent app inside the child app ("parent
-  entry"), and must authenticate every time; nothing of the parent's session may remain on the child device
-  afterwards.
+- **A parent signs in to the parent app through the mbe-plus platform, for as long as Migdalor is hosted under
+  it (D-33).** The platform identity is linked to a Migdalor parent. Migdalor still keeps its own parents,
+  accounts and session, as the repository rules require (section 17, rule 3).
+- If Migdalor moves to its own subdomain (D-21, later), sign-in is decided again: D-33 holds only while the app
+  is under the platform.
+- A parent can also open the parent app inside the child app ("parent entry"), and must authenticate every
+  time; nothing of the parent's session may remain on the child device afterwards.
 - OQ-14: more than one parent per account, and who may invite the second.
-- OQ-15: how parents of other families sign in. The repository rule says every app signs in through the
-  mbe-plus platform with a disconnect option. As built, both a platform sign-in and Migdalor's own
-  e-mail-and-password sign-in exist. The spec needs the owner's choice of which one a stranger's family uses.
+- OQ-30: whether Migdalor's own e-mail-and-password sign-in is removed for parents now that D-33 is decided (a
+  removal needs the owner's approval, D-4), and whether it stays for the developer. **As built:** parents can
+  sign in either through the platform or with Migdalor's own e-mail and password.
 - The developer signs in to the console through the platform, with Migdalor's own password as the disconnected
-  fallback.
+  fallback (as built; OQ-30 confirms or changes it).
 - There is exactly one back-office identity per role: `developers` for developers, `parents` for parents. The
   third identity (`users.is_admin`) is removed with the old panel (D-9).
 
@@ -426,7 +432,7 @@ This section is the source for both the code and `privacy.html`.
 | # | Rule | Answer |
 |---|---|---|
 | 1 | `app.json`, gate, restricted | `gate: true` stays. `restricted` while in development: OQ-05, because it may lock out the owner's family. |
-| 2 | Platform sign-in with disconnect | Developer: yes. Parents: OQ-15. |
+| 2 | Platform sign-in with disconnect | Developer: yes. Parents: yes, through the platform (D-33); whether a disconnected fallback stays is OQ-30. |
 | 3 | Independence | Own users, database, cookies; no `require` outside the folder; no back link. Holds today. |
 | 4 | DevLoop | Slice A in `slices.md`. |
 | 5 | Request, error and action logs; health checks | In the console's System screen, after the old panel's health page moves there. |
@@ -451,7 +457,7 @@ All are in `open-questions.md` in Hebrew with an example, a recommendation and a
 | 10 | Keep or drop each built extra: temporary "task" approval, change history and restore, simulator, self-test, offline code, managed Chrome, YouTube learn mode, Google search option, browser extras, phone preview in the console |
 | 11 | Two conflicts in the decision order |
 | 12, 13 | Sign-up requirements and trial quotas; warning and grace lengths; per-child expiry |
-| 14, 15 | More than one parent; how parents of other families sign in |
+| 14 | More than one parent per account |
 | 16 | Silent device: shown without push? |
 | 17 | Light level: is Migdalor required as the home screen |
 | 18 | Release at Full level: remove Device Owner automatically? |
@@ -465,6 +471,9 @@ All are in `open-questions.md` in Hebrew with an example, a recommendation and a
 | 27 | What suspending an account is for and what devices do; pausing one child |
 | 28 | The device clock after a reboot with no connection |
 | 29 | Seven small assumptions to confirm |
+| 30 | Migdalor's own password sign-in after D-33: remove it for parents? keep it for the developer? |
+
+Answered since the first draft: OQ-15 (how parents sign in) is now D-33.
 
 ## 19. Order of work
 
@@ -500,7 +509,7 @@ can strike any row.
 | Account status `pending` | Removed: a sign-up is active at once | D-7 |
 | Suspend an account (signs parents out, disconnects every device) | Open | OQ-27 |
 | Extend an account by months | Kept | 3.2 |
-| Add, reset, remove a parent; invite a parent to the platform | Open | OQ-14, OQ-15 |
+| Add, reset, remove a parent; invite a parent to the platform | Open | OQ-14, OQ-30 |
 | System overview, search-provider key, run the crawler now | Kept | 14.3 |
 | Embedded phone preview (no key is configured) | Open | OQ-10 |
 | Not there today | New: parent self-signup with trial; close an account; global domain catalog; market stock; errors and traces; DevLoop | 3.1, 3.3, 14.3 |
@@ -509,7 +518,8 @@ can strike any row.
 
 | Exists today | Target | See |
 |---|---|---|
-| Sign-in by password, or by platform identity with linking | Open | OQ-15 |
+| Sign-in by platform identity, with linking to a parent | Kept; it is the way in | 4, D-33 |
+| Sign-in by Migdalor's own e-mail and password | Open | OQ-30 |
 | Children list and the child sheet | Kept | 14.2 |
 | Add a child, which generates a username and a password; set a new password | Changed: name only, no credentials | D-10, 5 |
 | Delete a child | Changed: restorable for 30 days | D-26 |
