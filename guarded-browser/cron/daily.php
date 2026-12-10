@@ -29,6 +29,11 @@ try {
     $rec = dailyRun();
     echo dailyLine($rec) . "\n";
     $code = $rec['result'] === 'failed' ? 1 : 0;
+} catch (Throwable $e) {
+    // כישלון מחוץ לצעד (למשל רישום הריצה): שורה ל-cron.log וליומן, קוד 1. הכרטיס יאדים אחרי 26 שעות.
+    logProblem('daily: הריצה נכשלה: ' . get_class($e) . ': ' . $e->getMessage());
+    echo '[' . date('Y-m-d H:i:s') . "] daily: failed, נמחקו 0, 0 שניות\n";
+    $code = 1;
 } finally {
     flock($lock, LOCK_UN);
     fclose($lock);
