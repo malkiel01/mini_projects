@@ -101,3 +101,4 @@ console.log('\n— בלי רשת —');
 
 console.log(`\n${pass} עברו, ${fail} נכשלו`);
 process.exit(fail ? 1 : 0);
+process.exit(2);
