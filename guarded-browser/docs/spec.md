@@ -105,7 +105,9 @@ stage.
 - OQ-13: length of warning and grace (as built: 7 days and 3 days), and whether a trial that ends goes through
   the same stages.
 - OQ-18: at Full level, whether release also removes Device Owner automatically, or only when the parent deletes
-  the children (as built: restrictions are cleared, ownership is kept until unpairing).
+  the children (as built: restrictions are cleared, ownership is kept until unpairing). Android may refuse to
+  uninstall an app that is still Device Owner; if so, keeping ownership conflicts with D-17, and the device
+  check FT-I09 in `fix-tasks.md` settles it.
 - **As built:** a legacy per-child expiry column still decides on one code path and can release a device of an
   account that is valid.
 
@@ -113,7 +115,8 @@ stage.
 
 - The developer can suspend an account. While an account is suspended its parents cannot sign in.
 - What suspension is for, and what the children's devices do while it lasts, is open (OQ-27). **As built:**
-  every device is disconnected and locks until it is paired again.
+  every device is disconnected: the app clears its settings and returns to the pairing screen, and must be
+  paired again (section 5).
 - The developer acts on whole accounts, never on a single child (proposed; OQ-26).
 - An account is closed by its parent or by the developer *(Assumed, OQ-29)*.
 - A parent can pause one child. What pausing does is part of OQ-27. **As built:** it disconnects all of the
@@ -150,8 +153,12 @@ stage.
 - Pairing a device that was paired before replaces its old record. It never creates a second record and never
   consumes quota twice.
 - All devices of a child share that child's permissions.
-- A parent can disconnect a device. A disconnected device locks itself on a "device disconnected" screen until
-  it is paired again; at Full level it stays Device Owner, so a finder does not get a free phone.
+- A parent can disconnect a device. Proposed, carried over from the old spec (OQ-27): a disconnected device
+  locks itself on a "device disconnected" screen, with pairing as the only action, until it is paired again.
+  At Full level it stays Device Owner, so a finder does not get a free phone.
+  **As built:** there is no such screen. The app clears its settings and returns to the pairing screen; it does
+  stay Device Owner. What the child can open in that state has not been checked on a device (`fix-tasks.md`,
+  FT-D15 and FT-I12).
 
 ## 6. Enforcement levels (D-6, D-15, D-16)
 
@@ -159,7 +166,7 @@ There are two official levels. The level is a property of the device, shown to t
 
 | | Full level | Light level |
 |---|---|---|
-| Requires | Device Owner | Accessibility service, device-admin, Migdalor as home screen (OQ-17) |
+| Requires | Device Owner. As built, the accessibility service too, for: time per app, ending a grant while the app is open, blocking Android Settings, and noticing a newly installed app | Accessibility service, device-admin, Migdalor as home screen (OQ-17) |
 | Set-up | Either path (D-16): QR on a factory-reset device, or a computer connection without reset | Install the APK and grant the permissions |
 | Child can remove Migdalor | No | Yes, with effort. The parent is told so in plain words at set-up and on the device card. |
 | Filtered browser, YouTube, search, requests | Yes | Yes |
@@ -236,6 +243,10 @@ Decision order for an address, first match wins (OQ-11 confirms the two marked c
 8. Category rule → allow or block.
 9. The child's default.
 
+**As built:** both engines also have a YouTube step and an exception for Google search pages, and this list does
+not place them yet. The YouTube step stays (section 7.4); the Google-search exception depends on OQ-10. Their
+places in the order are set before the slices for this section are written (`fix-tasks.md`, FT-D07).
+
 The server and the device run the same order from one shared set of test cases. The order is documented in one
 place only: here.
 
@@ -304,14 +315,18 @@ It is blocked at once, the parent is notified, and the parent chooses: approve i
 
 ## 10. Device settings (Full level only)
 
-- The parent can lock: Wi-Fi changes, mobile data, tethering, Bluetooth, location, USB transfer, installing
-  apps, unknown sources, uninstalling apps, date and time, accounts, VPN, camera, screenshots.
+- The parent can lock: mobile data, tethering, Bluetooth, location, USB transfer, installing apps, unknown
+  sources, uninstalling apps, date and time, accounts, VPN, camera, screenshots.
+- Wi-Fi is never lockable: without a network the device cannot reach the server, and could then never be
+  released from afar. This is an owner rule of 2026-10-20, recorded in `lib/devicesettings.php`. It is not in
+  the brief yet (`fix-tasks.md`, Q8 and FT-G05).
 - Always on at Full level, not switchable: no factory reset, no safe boot, no adding users, no debugging.
 - Next to every setting the parent sees one of a fixed set of states: saved · waiting for device · received ·
   applied · **verified** (read back from the system, with time) · failed · not supported on this Android
   version. "Verified" is shown only after a read-back that is newer than the last change.
 - Managed Chrome (address lists, safe search, no incognito) is part of this section. OQ-10: keep or drop.
-- **As built:** the camera lock cannot work (the device-admin declaration lacks it); the parent app offers all
+- **As built:** the camera lock is suspected not to work (the device-admin declaration lacks it; to be
+  confirmed on a device, `fix-tasks.md` FT-I04); the parent app offers all
   of these on Light devices and reports "action needed on device".
 
 ## 11. Requests and grants
@@ -362,7 +377,8 @@ the old admin panel.
 
 Pairing (once) · Set-up of the device's permissions · Home (search, tiles for browser, YouTube and allowed
 apps, approved sites, time left) · Browser · Block screen with "ask" · Market · My settings (what I am allowed,
-my time, my requests) · Parent entry · Update · Device disconnected · Subscription ended.
+my time, my requests) · Parent entry · Update · Device disconnected (proposed, OQ-27; as built the pairing
+screen returns) · Subscription ended.
 
 When Migdalor is the home screen, the home screen always shows the child's allowed apps.
 
