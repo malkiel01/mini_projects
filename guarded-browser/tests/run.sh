@@ -13,12 +13,15 @@ FILES=""
 for t in tests/*.php; do case " $UNIT $CONTRACT " in *" $t "*) ;; *) FILES="$FILES $t" ;; esac; done
 bash tests/run-level.sh "אינטגרציה (SQLite זמני)" $FILES || FAIL=1
 
-C=0
+C=0; N=0
 bash tests/run-level.sh "חוזה (PHP)" $CONTRACT || C=1
 for t in tests/sw.mjs tests/setup.mjs; do
-  node "$t" || { echo "::error file=guarded-browser/$t::נכשל"; C=1; }
+  out=$(node "$t" 2>&1) || { echo "::error file=guarded-browser/$t::נכשל"; C=1; }
+  echo "$out"
+  n=$(grep -oE "[0-9]+ עברו" <<<"$out" | grep -oE "[0-9]+" | tail -1)
+  N=$((N + ${n:-0}))
 done
-echo "חוזה (node): tests/sw.mjs tests/setup.mjs — $([ $C = 0 ] && echo עבר || echo נכשל)"
+echo "חוזה (node): $N בדיקות ב-2 קבצים — $([ $C = 0 ] && echo עבר || echo נכשל)"
 [ $C = 0 ] || FAIL=1
 
 echo "מגדלור — $([ $FAIL = 0 ] && echo כל הבדיקות עברו || echo יש בדיקה שנכשלה)"
