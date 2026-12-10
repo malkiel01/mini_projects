@@ -243,6 +243,12 @@ function migrate(PDO $pdo): void {
     foreach (['email', 'platform_sub'] as $col) {
         if (!in_array($col, $have, true)) $pdo->exec("ALTER TABLE developers ADD COLUMN $col TEXT NOT NULL DEFAULT ''");
     }
+    // הניקוי היומי (lib/daily.php, פרוסה ד'): עקבות לפי מכשיר (0 = לפני הפרוסה), ואינדקס על זמן היומן.
+    if (!in_array('device_id', $columns('traces'), true)) {
+        $pdo->exec("ALTER TABLE traces ADD COLUMN device_id INTEGER NOT NULL DEFAULT 0");
+    }
+    $pdo->exec("CREATE INDEX IF NOT EXISTS idx_traces_device ON traces(device_id, id)");
+    $pdo->exec("CREATE INDEX IF NOT EXISTS idx_audit_at ON audit(at)");
     migrateToAccounts($pdo);
 }
 

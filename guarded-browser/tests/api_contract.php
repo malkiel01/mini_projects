@@ -109,6 +109,57 @@ check('do=register — 404, unknown_action', [$c, $j['code'] ?? null], [404, 'un
 check('do=register — לא נוצרו users ו-policies', [one('SELECT COUNT(*) n FROM users')['n'], one('SELECT COUNT(*) n FROM policies')['n']], $before);
 check('do=register — אין אירוע register ביומן', one("SELECT COUNT(*) n FROM audit WHERE kind = 'register'")['n'], 0);
 
+echo "\n— עקבות: N האחרונות לכל מכשיר (פרוסה ד', FT-B09) —\n";
+require_once __DIR__ . '/../lib/daily.php';
+$token2 = registerDevice($kid, 'Pixel', 'g2', 3);
+api('trace', ['body' => 'של מכשיר ב', 'label' => 'b'], $token2);
+for ($i = 0; $i < 40; $i++) api('trace', ['body' => "a$i", 'label' => 'a'], $token);
+$devRow = fn(string $d) => (int) one('SELECT id FROM devices WHERE device_id = ?', [$d])['id'];
+check('40 עקבות ממכשיר א\' — נשארות 5 שלו', [one('SELECT COUNT(*) n FROM traces WHERE device_id = ?', [$devRow('g1')])['n'], one('SELECT MAX(body) b FROM traces WHERE device_id = ?', [$devRow('g1')])['b']],
+      [DAILY_TRACES_PER_DEVICE, 'a39']);
+check('העקבה של מכשיר ב\' במקומה', one('SELECT body FROM traces WHERE device_id = ?', [$devRow('g2')])['body'] ?? null, 'של מכשיר ב');
+
+echo "\n— הניקוי היומי בקונסולת המפתח: מפתח מחובר בלבד (פרוסה ד') —\n";
+/** [קוד HTTP, JSON] — dev/api.php, עם עוגייה ו-CSRF אופציונליים. */
+function devApi(string $action, string $cookie = '', string $csrf = ''): array {
+    global $port;
+    $ctx = stream_context_create(['http' => [
+        'method' => 'POST', 'ignore_errors' => true, 'timeout' => 10,
+        'header' => "Content-Type: application/json\r\nX-Migdalor: 1\r\n" . ($cookie !== '' ? "Cookie: $cookie\r\n" : '')
+                  . ($csrf !== '' ? "X-CSRF: $csrf\r\n" : ''),
+        'content' => '{}',
+    ]]);
+    $text = file_get_contents("http://127.0.0.1:$port/dev/api.php?action=$action", false, $ctx);
+    $code = (int) (preg_match('#^HTTP/\S+ (\d+)#', $http_response_header[0] ?? '', $m) ? $m[1] : 0);
+    return [$code, json_decode((string) $text, true)];
+}
+$parentId = (int) one('SELECT id FROM parents LIMIT 1')['id'];
+$pTok = startSession('parent', $parentId);
+$pCsrf = (string) one('SELECT csrf FROM admin_sessions WHERE token_hash = ?', [hash('sha256', $pTok)])['csrf'];
+$counts = fn() => [one('SELECT COUNT(*) n FROM audit')['n'], one('SELECT COUNT(*) n FROM traces')['n'], one('SELECT COUNT(*) n FROM app_meta')['n']];
+$c0 = $counts();
+foreach (['daily_status', 'daily_preview'] as $a) {
+    [$c, $j] = devApi($a);
+    check("$a בלי כניסה — 401, בלי נתונים", [$c, $j['ok'] ?? null, isset($j['daily']) || isset($j['steps'])], [401, false, false]);
+    [$c, $j] = devApi($a, "mg_parent=$pTok", $pCsrf);
+    check("$a עם כניסת הורה בלבד — 401, בלי נתונים", [$c, $j['ok'] ?? null, isset($j['daily']) || isset($j['steps'])], [401, false, false]);
+}
+[$devId] = developerSetup('dev1', 'מפתח', 'Good-pass-123');
+$dId = (int) one("SELECT id FROM developers WHERE username = 'dev1'")['id'];
+$dTok = startSession('dev', $dId);
+$dCsrf = (string) one('SELECT csrf FROM admin_sessions WHERE token_hash = ?', [hash('sha256', $dTok)])['csrf'];
+$c0 = $counts();
+[$c, $j] = devApi('daily_status', "mg_dev=$dTok", $dCsrf);
+check('daily_status למפתח — אפור, "עוד לא רץ"', [$c, $j['daily']['state'] ?? null, $j['daily']['text'] ?? null], [200, 'gray', 'עוד לא רץ']);
+[$c, $j] = devApi('daily_preview', "mg_dev=$dTok", $dCsrf);
+check('daily_preview למפתח — מספר לכל אחד מ-11 הצעדים', [$c, count($j['steps'] ?? []), count(array_filter($j['steps'] ?? [], fn($s) => is_int($s['count'])))], [200, 11, 11]);
+check('ההצצה לא שינתה את הטבלאות', $counts(), $c0);
+[$c, $j] = devApi('daily_run', "mg_dev=$dTok", $dCsrf);
+check('אין פעולה שמריצה את הניקוי מהדפדפן', $c, 404);
+$ctx = stream_context_create(['http' => ['ignore_errors' => true, 'timeout' => 10]]);
+@file_get_contents("http://127.0.0.1:$port/cron/daily.php", false, $ctx);
+check('בקשת רשת ל-cron/daily.php — רישום הריצה לא נוצר, שום שורה לא נמחקה', [one("SELECT COUNT(*) n FROM app_meta WHERE key LIKE 'daily%'")['n'], $counts()], [0, $c0]);
+
 echo "\n— שגיאה זמנית: retry, בלי allowed —\n";
 // הגבלת ניסיונות (429) — עשרות כניסות שגויות מאותה כתובת.
 $last = [];

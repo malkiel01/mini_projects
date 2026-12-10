@@ -17,6 +17,7 @@ require_once __DIR__ . '/../lib/search.php';
 require_once __DIR__ . '/../lib/appversion.php';
 require_once __DIR__ . '/../lib/signing.php';
 require_once __DIR__ . '/../lib/registerleftovers.php';
+require_once __DIR__ . '/../lib/daily.php';
 
 jsonHeaders();
 
@@ -180,6 +181,13 @@ try {
         /* ── שאריות ההרשמה הפתוחה (פרוסה ג', FT-A01): קריאה בלבד, בלי מחיקה ── */
         case 'register_leftovers':
             out(['ok' => true] + registerLeftovers());
+
+        /* ── הניקוי היומי (פרוסה ד', FT-D22): קריאה בלבד. אין פעולה שמריצה את הניקוי מהדפדפן ── */
+        case 'daily_status':
+            out(['ok' => true, 'daily' => dailyStatus()]);
+
+        case 'daily_preview':
+            out(['ok' => true, 'steps' => dailyPreview()]);
 
         /* ── חיפוש (שלב 8): מפתח Brave, וסריקה עכשיו ── */
         case 'brave_key':
