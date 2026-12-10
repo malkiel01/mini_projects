@@ -1417,6 +1417,12 @@ OQ-18. Point 5 is noted in spec 7.2 and still needs its place in the order. Poin
 option, D-39 and FT-C16; the YouTube step still needs its place. Point 8: the owner chose to keep Device Owner
 until the parent deletes, D-46; FT-I09 still has to show whether Android allows it. Point 11: the owner chose to
 take `docs` and `tests` out of the deploy now, done by the platform chat.)*
+*(Later again, 2026-12-10, by a spec instance, after reading the code for each point.)* Point 5: the YouTube
+step is step 9 of spec 7.2, after the explicit allow rule and before the categories, where both engines have
+it today (`lib/policy.php:581-589`, `Policy.kt:543-548`); no owner choice was needed. Point 10: spec §2 has a
+Hebrew word for each term, each taken from `owner-brief.md`. Points 6, 7 and 9 are written in spec §11, §15 and
+§5 as **Assumed**, each with a question that the owner has not been asked yet (spec §18, points B, C and A).
+Point 7 also found that the error log has no limit at all (`lib/errors.php:24-30`).
 
 1. **"Device disconnected" screen.** Spec §5 and 14.1 describe it with no mark, which by the spec's own rule means "exists today", and the example in OQ-27 says devices lock on it today. The code returns to the pairing screen and clears its store (FT-D15).
 2. **Wi-Fi.** Spec §10 lists it as lockable. The code records an owner decision of 2026-10-20 that it is never locked (FT-D27, Q8). That decision and the one on mobile data (2026-10-22) are in no brief (FT-G05).
