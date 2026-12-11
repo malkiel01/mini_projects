@@ -11,7 +11,7 @@ Read `COMMON.md` first. No `<app>` given? Ask which app and stop.
 
 Then read: `<app>/docs/owner-brief.md` (the spec is measured against it, not against what is built), `.claude/docs/app-rules.md`, the existing spec in `<app>/docs/` and `<app>/team/board.md`.
 
-No owner brief yet? Write it first, with the owner, quoting their words and then what follows from them. They approve before you continue.
+No owner brief yet? Write it first, asking the owner through the tasks chat, quoting their words and then what follows from them. They approve before you continue.
 
 The spec chat opens an instance for each owner brief, slice or spec change ("Role chats and instances" in `COMMON.md`).
 

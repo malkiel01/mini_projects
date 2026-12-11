@@ -55,6 +55,11 @@ Work products (spec, board, logs, reviews, owner tasks) live in git under the ap
 - Never ask another chat to do something that was blocked for you.
 - **A permission approval is never relayed.** Only the owner's own words in the chat that needs it count.
 
+## Questions to the owner
+- Always **in Hebrew** and with the question tool (`AskUserQuestion`), never as plain text.
+- A project's chats ask **only through its tasks chat**.
+- Two kinds are asked in the chat that needs them, because they cannot be relayed: permission approvals and merge approvals. The chief manager and deploy, which have no tasks chat, ask in their own chat.
+
 ## Opening an instance
 The chief manager opens project managers and deploy; a project manager opens the four role chats; **each role chat opens its own instances**, so everything nests under its opener. A role chat opens an instance for every task (the coder: every slice), archives it when that is done, and records it in `sessions.json` through the project manager.
 A chat woken by another chat cannot start a session directly: use `start_session` with `initiation: "own_initiative"` (a card the owner clicks); use `"user_asked"` only when the owner asked in your chat. Parameters: `context: "fresh"`, `use_worktree: true`, `source_branch: "main"`, `effort: "low"`, `permission_mode: "auto"`.
