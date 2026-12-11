@@ -138,6 +138,8 @@ function pairRedeem(string $code, string $deviceName, string $deviceId): array {
         }
         if ($err !== '') { $pdo->rollBack(); return [null, '', $err]; }
         $token = registerDevice((int) $u['id'], $deviceName, $deviceId, (int) policyFor((int) $u['id'])['max_devices']);
+        // צעד 14 של הניקוי היומי: צימוד מאפס את ספירת 30 הימים בלי מכשיר.
+        q("UPDATE users SET no_device_since = '' WHERE id = ?", [(int) $u['id']]);
         $pdo->commit();
         return [$u, $token, ''];
     } catch (Throwable $e) {
@@ -276,6 +278,7 @@ function childYouTubeAdd(int $childId, string $paste, string $label = '', string
     // סרטון: שואלים את יוטיוב למי הוא שייך, כדי שיהיה שם ברשימה.
     if ($p['kind'] === 'video' && $label === '') {
         $owner = one('SELECT title FROM video_owner WHERE platform = ? AND video_id = ?', [PLATFORM_YOUTUBE, $p['id']]);
+        if ($owner) touchUsed('video_owner', 'platform = ? AND video_id = ?', [PLATFORM_YOUTUBE, $p['id']]);
         if (!$owner) {
             youTubeOwner($p['id']);
             $owner = one('SELECT title FROM video_owner WHERE platform = ? AND video_id = ?', [PLATFORM_YOUTUBE, $p['id']]);

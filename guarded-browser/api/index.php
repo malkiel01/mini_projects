@@ -2,7 +2,7 @@
 /**
  * נקודת הקצה היחידה של האפליקציה.
  *
- * ‏?do=register | login | pair | policy | check | yt_allowed | heartbeat | ping | request | requests
+ * ‏?do=login | pair | policy | check | yt_allowed | heartbeat | ping | request | requests
  *
  * ריכוז בקובץ אחד ולא חמישה: כל הבקשות חולקות אימות, טיפול בשגיאות
  * ופורמט תשובה, והפיצול היה מייצר חמישה עותקים של אותה חמישייה.
@@ -24,6 +24,7 @@ require_once __DIR__ . '/../lib/search.php';
 require_once __DIR__ . '/../lib/appcontrol.php';
 require_once __DIR__ . '/../lib/signing.php';
 require_once __DIR__ . '/../lib/devicesettings.php';
+require_once __DIR__ . '/../lib/daily.php';
 require_once __DIR__ . '/../lib/heartbeat.php';
 require_once __DIR__ . '/../lib/enforce.php';
 require_once __DIR__ . '/../lib/apprequests.php';
@@ -255,37 +256,6 @@ try {
         out(provisionKeyPayload());
     }
 
-    /* ── הרשמה עצמית ──────────────────────────────────────────────
-     * נוצר חשבון pending בלבד. אין אסימון ואין גישה עד שהמנהל מאשר.
-     */
-    if ($do === 'register') {
-        $username = field('username');
-        $password = field('password');
-
-        if ($e = usernameProblem($username)) bad($e, 'bad_username');
-        if ($e = passwordProblem($password)) bad($e, 'bad_password');
-
-        if (one('SELECT id FROM users WHERE username = ?', [$username])) {
-            bad('שם המשתמש הזה כבר תפוס', 'taken');
-        }
-
-        db()->beginTransaction();
-        // עד הצימוד (שלב 4) — נרשם לחשבון הראשון, וממתין שם לאישור.
-        $accountId = (int) (one('SELECT MIN(id) m FROM accounts')['m'] ?? 0);
-        q('INSERT INTO users (username, email, display_name, password_hash, status, created_at, account_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [$username, mb_substr(field('email'), 0, 200), mb_substr(field('name'), 0, 80),
-           hashPassword($password), 'pending', nowIso(), $accountId]);
-        $uid = (int) db()->lastInsertId();
-        // שורת מדיניות נוצרת מיד, כדי שהפאנל יראה משתמש שלם לעריכה.
-        q('INSERT INTO policies (user_id, updated_at) VALUES (?, ?)', [$uid, nowIso()]);
-        db()->commit();
-
-        audit($uid, 'register', true, '', 'pending', $username);
-        out(['ok' => true, 'status' => 'pending',
-             'message' => 'ההרשמה נקלטה. החשבון ייפתח לאחר אישור המנהל.']);
-    }
-
     /* ── כניסה ─────────────────────────────────────────────────────
      * מחזירה אסימון מכשיר. חשבון שאינו active מקבל סירוב עם הסיבה,
      * ולא אסימון שאי אפשר להשתמש בו.
@@ -404,18 +374,21 @@ try {
     }
 
     /* ── רישום אבחון מהמכשיר ────────────────────────────────────
-     * נשמרים 30 האחרונים בלבד: זהו מאגר אבחון, לא יומן קבוע.
+     * נשמרות N האחרונות לכל מכשיר בלבד: זהו מאגר אבחון, לא יומן קבוע.
      */
     if ($do === 'trace') {
         $user = requireUser();
         $body = mb_substr((string) (body()['body'] ?? ''), 0, 60000);
         if (trim($body) === '') bad('רישום ריק', 'empty');
 
-        q('INSERT INTO traces (user_id, at, label, device, sdk, body) VALUES (?,?,?,?,?,?)',
+        $devRow = (int) $user['device_row_id'];
+        q('INSERT INTO traces (user_id, at, label, device, sdk, body, device_id) VALUES (?,?,?,?,?,?,?)',
           [(int) $user['id'], nowIso(), mb_substr(field('label'), 0, 40),
-           mb_substr(field('device'), 0, 80), (int) (body()['sdk'] ?? 0), $body]);
+           mb_substr(field('device'), 0, 80), (int) (body()['sdk'] ?? 0), $body, $devRow]);
 
-        q('DELETE FROM traces WHERE id NOT IN (SELECT id FROM traces ORDER BY id DESC LIMIT 30)');
+        // ‏N האחרונות של המכשיר הזה (FT-B09): מכשיר אחד לא דוחק עקבות של אחרים. ‏N — lib/daily.php.
+        q('DELETE FROM traces WHERE device_id = ? AND id NOT IN (SELECT id FROM traces WHERE device_id = ? ORDER BY id DESC LIMIT ?)',
+          [$devRow, $devRow, DAILY_TRACES_PER_DEVICE]);
         out(['ok' => true]);
     }
 

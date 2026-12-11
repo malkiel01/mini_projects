@@ -61,7 +61,7 @@ function appUsageSave(int $childId, array $r, ?int $now = null): int {
           [$sec, $childId, $day, $pkg, $sec]);
         $n++;
     }
-    q('DELETE FROM app_usage WHERE child_id = ? AND day < ?', [$childId, appUsageDay($childId, ($now ?? time()) - 30 * 86400)]);
+    // נשמר שנה; נמחק רק בניקוי היומי (lib/daily.php, צעד 5).
     return $n;
 }
 

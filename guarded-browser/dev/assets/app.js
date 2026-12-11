@@ -161,6 +161,7 @@ function route() {
     $('#v-accounts').hidden = tab !== 'accounts';
     $('#v-system').hidden = tab !== 'system';
     tab === 'system' ? loadSystem() : loadAccounts();
+    loadDaily();
 }
 window.addEventListener('hashchange', () => { if (state.me) route(); });
 
@@ -501,6 +502,80 @@ async function loadSystem() {
     renderSignKey(s.sign_pubkey);
     renderInviteAll();
     renderDevInvite();
+    loadLeftovers();
+}
+
+/* ── ניקוי יומי (פרוסה ד', FT-D22): מספרים ושמות צעדים בלבד. אין כפתור שמריץ ── */
+
+const DAILY_CHIP = { gray: '', green: 'ok', orange: 'warn', red: 'bad' };
+const DAILY_STATE = { done: 'הושלם', partial: 'נשאר מה למחוק', not_run: 'לא רץ', failed: 'נכשל' };
+
+/** הכרטיס, והנקודה האדומה על הלשונית "מערכת" — נטען בכל מעבר לשונית, כדי שרואים בלי לפתוח. */
+async function loadDaily() {
+    let d;
+    try { d = (await call('daily_status', {})).daily; } catch { return; }
+    const tab = document.querySelector('.tabs a[data-tab="system"]');
+    tab?.querySelector('.daily-dot')?.remove();
+    if (tab && d.state === 'red') tab.append(el('span', { class: 'daily-dot', ariaHidden: 'true',
+        style: 'display:inline-block;inline-size:8px;block-size:8px;border-radius:50%;background:var(--danger);margin-inline-start:6px' }));
+    const box = $('#sys-daily');
+    if (!box) return;
+    const kids = [
+        el('p', {}, [el('span', { class: `chip ${DAILY_CHIP[d.state] || ''}`, text: d.text })]),
+        el('p', { class: 'hint', text: `רץ פעם ביום ב-${d.run_at} שעון ישראל (02:30 בשבועות שסביב החלפות השעון).` }),
+    ];
+    const steps = (d.last && d.last.steps) || [];
+    const shown = d.state === 'orange' ? steps.filter(s => s.state !== 'done') : steps;
+    if (shown.length && d.state !== 'gray') {
+        kids.push(el('ul', { class: 'list' }, shown.map(s => el('li', { class: 'card static' }, [el('div', { class: 'body' }, [
+            el('div', { class: 'l1' }, [el('span', { text: s.label }), el('span', { class: 't', text: `נמחקו ${s.deleted}` })]),
+            el('div', { class: 'l2', text: DAILY_STATE[s.state] || s.state }),
+        ])]))));
+    }
+    const btn = el('button', { type: 'button', class: 'btn', text: '🔍 מה יימחק בריצה הבאה' });
+    const preview = el('div');
+    btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+            const r = await call('daily_preview', {});
+            preview.replaceChildren(el('dl', { class: 'cells' }, r.steps.map(s =>
+                el('div', {}, [el('dt', { text: s.label }), el('dd', { text: String(s.count) })]))));
+        } catch (x) { toast(x.message, true); }
+        btn.disabled = false;
+    });
+    kids.push(btn, preview);
+    box.replaceChildren(...kids);
+}
+
+/** שאריות ההרשמה הפתוחה (FT-A01): רשימה לבעלים, קריאה בלבד. המחיקה — שלב 2, רק לפי אישורו. */
+async function loadLeftovers() {
+    const box = $('#sys-leftovers');
+    if (!box) return;
+    let r;
+    try { r = await call('register_leftovers', {}); } catch (e) { box.replaceChildren(el('p', { class: 'hint', text: e.message })); return; }
+    const line = x => `${x.id}\t${x.username}\t${x.name || '—'}\t${x.email || '—'}\t${(x.created_at || '').slice(0, 10)}`;
+    const row = x => el('li', { class: 'card static' }, [el('div', { class: 'body' }, [
+        el('div', { class: 'l1' }, [el('span', { text: `#${x.id} · ${x.name || x.username}` }), el('span', { class: 't', text: fmtDate(x.created_at) })]),
+        el('div', { class: 'l2', text: `${x.username} · ${x.email || 'בלי דוא"ל'} · ${x.account || '—'} · ${x.devices} מכשירים · ${x.status}` }),
+    ])]);
+    const kids = [el('p', { class: 'hint', text: 'ילדים במצב "ממתין" בלי מכשיר — נוצרו בהרשמה הפתוחה, שנסגרה. כאן רק רואים; מוחקים רק אחרי אישור, בעדכון נפרד.' }),
+        el('p', { text: `מועמדים: ${r.candidates.length}` })];
+    if (!r.candidates.length && !r.info.length) {
+        kids.push(el('p', { class: 'empty', text: 'אין שורות כאלה' }));
+    } else {
+        kids.push(el('ul', { class: 'list' }, r.candidates.length ? r.candidates.map(row) : [el('li', { class: 'empty', text: 'אין שורות כאלה' })]));
+        if (r.candidates.length) {
+            const copy = el('button', { type: 'button', class: 'btn', text: '📋 העתקת הרשימה' });
+            copy.addEventListener('click', async () => {
+                try { await navigator.clipboard.writeText(r.candidates.map(line).join('\n')); toast('הועתק'); } catch { toast('ההעתקה נכשלה', true); }
+            });
+            kids.push(copy);
+        }
+        if (r.info.length) kids.push(el('h3', { class: 'sec-title', text: 'לידיעה בלבד' }),
+            el('p', { class: 'hint', text: 'ממתין עם מכשיר, או נרשם בהרשמה הפתוחה והופעל מאז (לפי היומן, שעלול להיות חלקי). לא יימחקו בשלב הזה.' }),
+            el('ul', { class: 'list' }, r.info.map(row)));
+    }
+    box.replaceChildren(...kids);
 }
 
 /** הזמנת מפתח נוסף: המייל נשמר, והחשבון מתקשר בכניסה הראשונה דרך הפלטפורמה (מייל מאומת בלבד). */

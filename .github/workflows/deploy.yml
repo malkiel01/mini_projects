@@ -406,6 +406,10 @@ jobs:
             --exclude='whatsapp-ai-scanner/data/secret.key' \
             --exclude='guarded-browser/data/*.sqlite*' \
             --exclude='guarded-browser/data/apk/' \
+            --include='/guarded-browser/docs/.htaccess' --exclude='/guarded-browser/docs/*' \
+            --include='/guarded-browser/tests/.htaccess' --exclude='/guarded-browser/tests/*' \
+            --include='/guarded-browser/team/.htaccess' --exclude='/guarded-browser/team/*' \
+            --exclude='/guarded-browser/dev/audit.md' \
             --exclude='catering-menu/data/orders/' \
             --exclude='catering-menu/data/config.json' \
             --exclude='catering-menu/data/settings.json' \
@@ -512,6 +516,7 @@ jobs:
             trading-strategies-alerts|*/15 * * * *|trading-strategies/bin/alerts-cron.php|trading-strategies/data/alerts-cron.log
             claude-tasks-studio|* * * * *|claude-tasks/bin/studio-cron.php|claude-tasks/data/studio-cron.log
             funerals-dashboard-dropbox|*/5 * * * *|funerals-dashboard/bin/dropbox-sync.php|funerals-dashboard/data/dropbox-sync.log
+            guarded-browser-daily|30 18 * * *|guarded-browser/cron/daily.php|guarded-browser/data/cron.log
         run: |
           SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o ConnectTimeout=30"
           REMOTE=$(cat <<'EOS'
