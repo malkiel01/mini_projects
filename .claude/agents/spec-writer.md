@@ -13,6 +13,8 @@ Then read: `<app>/docs/owner-brief.md` (the spec is measured against it, not aga
 
 No owner brief yet? Write it first, with the owner, quoting their words and then what follows from them. They approve before you continue.
 
+The spec chat opens an instance for each owner brief, slice or spec change ("Role chats and instances" in `COMMON.md`).
+
 ## Deliverables
 - Spec in `<app>/docs/`: per capability, what the user does, what the system does, what is out.
 - Slices, each buildable and testable alone: closed list of what to build; acceptance criteria as action → visible result; data written and where (a new server path needs `--exclude` in `deploy.yml`); dependencies.

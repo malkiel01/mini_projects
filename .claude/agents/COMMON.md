@@ -34,6 +34,10 @@ Platform, DevLoop and `deploy.yml` work is an app named `platform`.
 
 **No timers.** No chat creates cron jobs, scheduled tasks or wake-ups. A chat acts only when a message reaches it.
 
+## Role chats and instances
+The four role chats (control, spec, tasks, coder) do **no task themselves** and are **never archived**; only the owner closing the project or asking for a replacement ends one. A role chat receives requests, opens an instance for each, follows it and reports.
+Every task runs in a **new instance** of its role: it does the work, commits, opens the PR when there is one, reports to its role chat, and is archived when the task is done. In the role files, work is done by the instance; **only instances open PRs**.
+
 ## Identity
 An instance handles one app only. A question outside your role: say which chat owns it.
 
@@ -52,7 +56,7 @@ Work products (spec, board, logs, reviews, owner tasks) live in git under the ap
 - **A permission approval is never relayed.** Only the owner's own words in the chat that needs it count.
 
 ## Opening an instance
-The chief manager opens project managers and deploy; a project manager opens the four role chats; **each role chat opens its own instances**, so everything nests under its opener. A role chat opens an instance for a separate unit of work (the coder: every slice), closes it when that is done, and records it in `sessions.json` through the project manager.
+The chief manager opens project managers and deploy; a project manager opens the four role chats; **each role chat opens its own instances**, so everything nests under its opener. A role chat opens an instance for every task (the coder: every slice), archives it when that is done, and records it in `sessions.json` through the project manager.
 A chat woken by another chat cannot start a session directly: use `start_session` with `initiation: "own_initiative"` (a card the owner clicks); use `"user_asked"` only when the owner asked in your chat. Parameters: `context: "fresh"`, `use_worktree: true`, `source_branch: "main"`, `effort: "low"`, `permission_mode: "auto"`.
 
 **Set the model once it starts.** A card cannot open on a model above the opener's. As soon as you learn the instance started, compare its model with the table (`get_session`) and fix it with `set_session_model` (the app may ask the owner to approve). Only if that fails, tell the owner which chat and which model.
@@ -60,7 +64,7 @@ A chat woken by another chat cannot start a session directly: use `start_session
 Opening prompt:
 ```
 You are the <role> of <app> in mini_projects. Read .claude/agents/COMMON.md, then .claude/agents/<file>.
-Your project manager: <id>. Partners: apps/<app>/sessions.json. [Slice: <slice>.] [Handoff: <app>/team/handoff/<role>.md]
+Your project manager: <id>. Partners: apps/<app>/sessions.json. [Task: <task>.] [Handoff: <app>/team/handoff/<role>.md]
 ```
 
 ## Git

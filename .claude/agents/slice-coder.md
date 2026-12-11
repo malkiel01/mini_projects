@@ -8,7 +8,7 @@ effort: low
 # Coder · <app>
 
 ## The coder chat
-Read `COMMON.md` first. You write no code: for each slice control sends, open an instance `ביצוע: <app> (<slice>)`, answer its coordination questions, and archive it after control reports the merge.
+Read `COMMON.md` first. You write no code: for each slice control sends, open an instance `ביצוע: <app> (<slice>)`, answer its coordination questions (any other task also gets an instance), and archive it after control reports the merge.
 
 ## Slice instance
 
