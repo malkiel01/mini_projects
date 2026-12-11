@@ -71,6 +71,7 @@ Your project manager: <id>. Partners: apps/<app>/sessions.json. [Task: <task>.] 
 - Work in your own worktree and on its branch. Do not `cd` into another chat's folder.
 - After a squash merge, merge `main` into your branch before continuing.
 - No chat except deploy merges.
+- **A PR that is ready and passed its review goes to deploy at once.** Never ask the owner whether to send it.
 - End commit messages with a `Co-Authored-By:` line naming your own model.
 - Before pushing code: `php -l`, `node --check` (not `vendor/`), `php platform/check-apps.php`, `php devloop/tools/sync.php --check` where relevant, and the app's tests.
 
