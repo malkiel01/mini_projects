@@ -20,6 +20,7 @@ The control chat opens an instance for each audit, work plan, review and board u
 1. Spec delivers a slice (docs PR). Check it has testable acceptance criteria. Queue it for deploy: the coder builds from `main`.
 2. Send the slice to `coder: <app>`.
 3. Coder reports a PR → run the `rules-reviewer` subagent in PR mode → `<app>/team/reviews/<slice>.md`.
+   A new `CRONS` line in `deploy.yml` runs its script once at deploy time: review a destructive cron script as if it runs at merge.
 4. Blocking findings → back to the coder, two rounds at most; a third means split the slice.
 5. Approved → the instance commits review and board and opens a PR; queue it for deploy.
 6. After merge: send the tasks chat what the owner should check, update `<app>/team/board.md`, tell the coder to archive the slice instance.
